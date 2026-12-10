@@ -1,0 +1,1542 @@
+{
+ "id": "core-1",
+ "version": 1,
+ "title": "Core pack 1",
+ "expressions": [
+  {
+   "id": "ex-hang",
+   "phrase": "get the hang of something",
+   "meaning": "prendre le coup de main, s'habituer à",
+   "example": "After a week, I finally got the hang of the new software.",
+   "topic": "work",
+   "items": [
+    {
+     "id": "ex-hang-1",
+     "kind": "mcq",
+     "prompt": "What does \"got the hang of\" mean here?",
+     "options": [
+      "learned how to use it well",
+      "stopped using it",
+      "complained about it",
+      "installed it"
+     ],
+     "answers": [
+      "learned how to use it well"
+     ],
+     "tier": 1,
+     "context": "After a week, I finally got the hang of the new software."
+    },
+    {
+     "id": "ex-hang-2",
+     "kind": "gap",
+     "prompt": "Don't worry, you'll get the ___ of it after a few tries.",
+     "answers": [
+      "hang"
+     ],
+     "tier": 1
+    },
+    {
+     "id": "ex-hang-3",
+     "kind": "tapError",
+     "prompt": "Tap the word that needs fixing.",
+     "context": "It took me a month to get the hand of driving on the left.",
+     "words": [
+      "It",
+      "took",
+      "me",
+      "a",
+      "month",
+      "to",
+      "get",
+      "the",
+      "hand",
+      "of",
+      "driving",
+      "on",
+      "the",
+      "left."
+     ],
+     "answers": [
+      "hand"
+     ],
+     "explain": "The expression is \"get the hang of\", with hang.",
+     "tier": 1
+    },
+    {
+     "id": "ex-hang-4",
+     "kind": "translate",
+     "prompt": "Say it in English.",
+     "context": "Je commence à prendre le coup de main.",
+     "answers": [
+      "I'm starting to get the hang of it",
+      "I'm getting the hang of it",
+      "I'm beginning to get the hang of it",
+      "I'm slowly getting the hang of it"
+     ],
+     "mode": "check",
+     "tier": 2
+    }
+   ]
+  },
+  {
+   "id": "ex-page",
+   "phrase": "be on the same page",
+   "meaning": "être sur la même longueur d'onde, d'accord",
+   "example": "Before we start, let's make sure we're all on the same page.",
+   "topic": "work",
+   "items": [
+    {
+     "id": "ex-page-1",
+     "kind": "mcq",
+     "prompt": "What does \"on the same page\" mean here?",
+     "options": [
+      "agreeing and understanding things the same way",
+      "reading the same document",
+      "sitting at the same table",
+      "finished with the task"
+     ],
+     "answers": [
+      "agreeing and understanding things the same way"
+     ],
+     "tier": 1,
+     "context": "Before we start, let's make sure we're all on the same page."
+    },
+    {
+     "id": "ex-page-2",
+     "kind": "gap",
+     "prompt": "After the call, the team was finally on the same ___ about the budget.",
+     "answers": [
+      "page"
+     ],
+     "tier": 1
+    },
+    {
+     "id": "ex-page-3",
+     "kind": "tapError",
+     "prompt": "Tap the word that needs fixing.",
+     "context": "We need to be in the same page before the client meeting.",
+     "words": [
+      "We",
+      "need",
+      "to",
+      "be",
+      "in",
+      "the",
+      "same",
+      "page",
+      "before",
+      "the",
+      "client",
+      "meeting."
+     ],
+     "answers": [
+      "in"
+     ],
+     "explain": "We say \"on the same page\".",
+     "tier": 1
+    },
+    {
+     "id": "ex-page-4",
+     "kind": "translate",
+     "prompt": "Say it in English.",
+     "context": "On n'est pas sur la même longueur d'onde.",
+     "answers": [
+      "We're not on the same page",
+      "We aren't on the same page",
+      "We're not on the same wavelength"
+     ],
+     "mode": "check",
+     "tier": 2
+    }
+   ]
+  },
+  {
+   "id": "ex-curve",
+   "phrase": "a steep learning curve",
+   "meaning": "quelque chose de difficile à apprendre au début",
+   "example": "The new system has a steep learning curve, but it saves time later.",
+   "topic": "study",
+   "items": [
+    {
+     "id": "ex-curve-1",
+     "kind": "mcq",
+     "prompt": "What does \"a steep learning curve\" mean?",
+     "options": [
+      "it is hard to learn at first",
+      "it is easy to learn",
+      "it is very expensive",
+      "it changes every week"
+     ],
+     "answers": [
+      "it is hard to learn at first"
+     ],
+     "tier": 1,
+     "context": "The new system has a steep learning curve."
+    },
+    {
+     "id": "ex-curve-2",
+     "kind": "gap",
+     "prompt": "Starting a job in a new country often means a ___ learning curve.",
+     "answers": [
+      "steep",
+      "sharp"
+     ],
+     "tier": 1,
+     "explain": "Steep is the most common word here."
+    },
+    {
+     "id": "ex-curve-3",
+     "kind": "tapError",
+     "prompt": "Tap the word that needs fixing.",
+     "context": "Learning to code was a high learning curve for me.",
+     "words": [
+      "Learning",
+      "to",
+      "code",
+      "was",
+      "a",
+      "high",
+      "learning",
+      "curve",
+      "for",
+      "me."
+     ],
+     "answers": [
+      "high"
+     ],
+     "explain": "We usually say \"a steep learning curve\".",
+     "tier": 1
+    },
+    {
+     "id": "ex-curve-4",
+     "kind": "translate",
+     "prompt": "Say it in English.",
+     "context": "Ce poste demande un gros temps d'adaptation.",
+     "answers": [
+      "This job has a steep learning curve",
+      "This position has a steep learning curve",
+      "There is a steep learning curve in this job",
+      "This role has a steep learning curve"
+     ],
+     "mode": "check",
+     "tier": 2
+    }
+   ]
+  },
+  {
+   "id": "ex-loop",
+   "phrase": "keep someone in the loop",
+   "meaning": "tenir quelqu'un au courant",
+   "example": "Please keep me in the loop about the delivery.",
+   "topic": "work",
+   "items": [
+    {
+     "id": "ex-loop-1",
+     "kind": "mcq",
+     "prompt": "What does \"keep me in the loop\" mean?",
+     "options": [
+      "keep me informed",
+      "keep me waiting",
+      "add me to the team",
+      "call me every day"
+     ],
+     "answers": [
+      "keep me informed"
+     ],
+     "tier": 1,
+     "context": "Please keep me in the loop about the delivery."
+    },
+    {
+     "id": "ex-loop-2",
+     "kind": "gap",
+     "prompt": "I'll keep you in the ___ if anything changes.",
+     "answers": [
+      "loop"
+     ],
+     "tier": 1
+    },
+    {
+     "id": "ex-loop-3",
+     "kind": "tapError",
+     "prompt": "Tap the word that needs fixing.",
+     "context": "Can you keep me on the loop about the project?",
+     "words": [
+      "Can",
+      "you",
+      "keep",
+      "me",
+      "on",
+      "the",
+      "loop",
+      "about",
+      "the",
+      "project?"
+     ],
+     "answers": [
+      "on"
+     ],
+     "explain": "The expression is \"keep someone in the loop\".",
+     "tier": 1
+    },
+    {
+     "id": "ex-loop-4",
+     "kind": "translate",
+     "prompt": "Say it in English.",
+     "context": "Tiens-moi au courant.",
+     "answers": [
+      "Keep me in the loop",
+      "Keep me posted",
+      "Keep me informed",
+      "Let me know",
+      "Keep me updated"
+     ],
+     "mode": "check",
+     "tier": 2
+    }
+   ]
+  }
+ ],
+ "grammar": [
+  {
+   "id": "gr-perfect",
+   "title": "Present perfect or past simple?",
+   "rule": "Past simple for a finished time: yesterday, in 2020, two weeks ago. Present perfect for a period that is still going on: for, since, so far.",
+   "items": [
+    {
+     "id": "gr-perfect-1",
+     "kind": "mcq",
+     "prompt": "I ___ in Lyon since 2021.",
+     "options": [
+      "have lived",
+      "lived",
+      "live"
+     ],
+     "answers": [
+      "have lived"
+     ],
+     "tier": 1,
+     "explain": "Since 2021 = until now: present perfect."
+    },
+    {
+     "id": "gr-perfect-2",
+     "kind": "mcq",
+     "prompt": "We ___ the contract two weeks ago.",
+     "options": [
+      "signed",
+      "have signed"
+     ],
+     "answers": [
+      "signed"
+     ],
+     "tier": 1,
+     "explain": "\"Ago\" points to a finished time: past simple."
+    },
+    {
+     "id": "gr-perfect-3",
+     "kind": "tapError",
+     "prompt": "Tap the word that needs fixing.",
+     "context": "I have finished the report yesterday.",
+     "words": [
+      "I",
+      "have",
+      "finished",
+      "the",
+      "report",
+      "yesterday."
+     ],
+     "answers": [
+      "have"
+     ],
+     "explain": "With yesterday, use the past simple: I finished the report yesterday.",
+     "tier": 2
+    },
+    {
+     "id": "gr-perfect-4",
+     "kind": "gap",
+     "prompt": "How long ___ you worked here?",
+     "answers": [
+      "have"
+     ],
+     "tier": 2,
+     "explain": "How long + present perfect: How long have you worked here?"
+    },
+    {
+     "id": "gr-perfect-5",
+     "kind": "rewrite",
+     "prompt": "Correct the sentence.",
+     "context": "I work here for three years.",
+     "answers": [
+      "I have worked here for three years",
+      "I've worked here for three years",
+      "I have been working here for three years",
+      "I've been working here for three years"
+     ],
+     "mode": "check",
+     "tier": 3,
+     "explain": "For a period that continues now, use the present perfect, not the present."
+    }
+   ]
+  },
+  {
+   "id": "gr-uncount",
+   "title": "Advice, information, equipment",
+   "rule": "Some nouns are uncountable in English: advice, information, news, equipment, furniture, feedback. No \"a\", no -s. Say \"some advice\" or \"a piece of advice\".",
+   "items": [
+    {
+     "id": "gr-uncount-1",
+     "kind": "mcq",
+     "prompt": "Can you give me some ___?",
+     "options": [
+      "advice",
+      "advices",
+      "an advice"
+     ],
+     "answers": [
+      "advice"
+     ],
+     "tier": 1
+    },
+    {
+     "id": "gr-uncount-2",
+     "kind": "tapError",
+     "prompt": "Tap the word that needs fixing.",
+     "context": "Thanks for all the informations you sent.",
+     "words": [
+      "Thanks",
+      "for",
+      "all",
+      "the",
+      "informations",
+      "you",
+      "sent."
+     ],
+     "answers": [
+      "informations"
+     ],
+     "explain": "Information has no plural: all the information.",
+     "tier": 1
+    },
+    {
+     "id": "gr-uncount-3",
+     "kind": "gap",
+     "prompt": "The news ___ good today.",
+     "answers": [
+      "is"
+     ],
+     "tier": 2,
+     "explain": "News is uncountable, so it takes a singular verb."
+    },
+    {
+     "id": "gr-uncount-4",
+     "kind": "mcq",
+     "prompt": "We need to buy ___ for the new office.",
+     "options": [
+      "some furniture",
+      "furnitures",
+      "a furniture"
+     ],
+     "answers": [
+      "some furniture"
+     ],
+     "tier": 2
+    },
+    {
+     "id": "gr-uncount-5",
+     "kind": "rewrite",
+     "prompt": "Correct the sentence.",
+     "context": "She gave me a good advice.",
+     "answers": [
+      "She gave me some good advice",
+      "She gave me a good piece of advice",
+      "She gave me a piece of good advice",
+      "She gave me good advice"
+     ],
+     "mode": "check",
+     "tier": 3
+    }
+   ]
+  },
+  {
+   "id": "gr-makedo",
+   "title": "Make or do?",
+   "rule": "Do = tasks and duties: do your homework, do the shopping, do someone a favour. Make = create or produce: make a decision, make a mistake, make progress.",
+   "items": [
+    {
+     "id": "gr-makedo-1",
+     "kind": "mcq",
+     "prompt": "I need to ___ a decision by Friday.",
+     "options": [
+      "make",
+      "do"
+     ],
+     "answers": [
+      "make"
+     ],
+     "tier": 1
+    },
+    {
+     "id": "gr-makedo-2",
+     "kind": "mcq",
+     "prompt": "Could you ___ me a favour?",
+     "options": [
+      "do",
+      "make"
+     ],
+     "answers": [
+      "do"
+     ],
+     "tier": 1
+    },
+    {
+     "id": "gr-makedo-3",
+     "kind": "tapError",
+     "prompt": "Tap the word that needs fixing.",
+     "context": "I did a lot of mistakes in my first report.",
+     "words": [
+      "I",
+      "did",
+      "a",
+      "lot",
+      "of",
+      "mistakes",
+      "in",
+      "my",
+      "first",
+      "report."
+     ],
+     "answers": [
+      "did"
+     ],
+     "explain": "We say \"make a mistake\": I made a lot of mistakes.",
+     "tier": 2
+    },
+    {
+     "id": "gr-makedo-4",
+     "kind": "gap",
+     "prompt": "She has ___ a lot of progress this month.",
+     "answers": [
+      "made"
+     ],
+     "tier": 2
+    },
+    {
+     "id": "gr-makedo-5",
+     "kind": "gap",
+     "prompt": "Who's going to ___ the washing-up tonight?",
+     "answers": [
+      "do"
+     ],
+     "tier": 3,
+     "explain": "Household tasks take \"do\"."
+    }
+   ]
+  },
+  {
+   "id": "gr-indirect",
+   "title": "Do you know where it is?",
+   "rule": "After \"Do you know...\", \"Can you tell me...\" or \"I wonder...\", use normal sentence order: subject + verb. Do you know where the station is?",
+   "items": [
+    {
+     "id": "gr-indirect-1",
+     "kind": "mcq",
+     "prompt": "Can you tell me where ___?",
+     "options": [
+      "the station is",
+      "is the station"
+     ],
+     "answers": [
+      "the station is"
+     ],
+     "tier": 1
+    },
+    {
+     "id": "gr-indirect-2",
+     "kind": "tapError",
+     "prompt": "Tap the word that needs fixing.",
+     "context": "Do you know what time does the train leave?",
+     "words": [
+      "Do",
+      "you",
+      "know",
+      "what",
+      "time",
+      "does",
+      "the",
+      "train",
+      "leave?"
+     ],
+     "answers": [
+      "does"
+     ],
+     "explain": "Indirect question: Do you know what time the train leaves?",
+     "tier": 2
+    },
+    {
+     "id": "gr-indirect-3",
+     "kind": "rewrite",
+     "prompt": "Start with \"Could you tell me...\".",
+     "context": "Where is the meeting room?",
+     "answers": [
+      "Could you tell me where the meeting room is",
+      "Could you tell me where the meeting room is, please"
+     ],
+     "mode": "check",
+     "tier": 2
+    },
+    {
+     "id": "gr-indirect-4",
+     "kind": "rewrite",
+     "prompt": "Start with \"I wonder...\".",
+     "context": "Why did she leave early?",
+     "answers": [
+      "I wonder why she left early"
+     ],
+     "mode": "check",
+     "tier": 3
+    },
+    {
+     "id": "gr-indirect-5",
+     "kind": "mcq",
+     "prompt": "I'm not sure ___.",
+     "options": [
+      "what he wants",
+      "what does he want",
+      "what wants he"
+     ],
+     "answers": [
+      "what he wants"
+     ],
+     "tier": 3
+    }
+   ]
+  }
+ ],
+ "passages": [
+  {
+   "id": "rd-cafe",
+   "type": "reading",
+   "title": "Working from a café",
+   "topic": "work",
+   "text": "More and more freelancers now work from cafés instead of renting an office. For many of them, the main reason is cost: a coffee every two hours is much cheaper than a monthly desk. Others say they simply concentrate better with a little background noise. However, café owners are not always happy. Some have started to limit Wi-Fi to one hour per order, and a few in London have introduced laptop-free tables at lunchtime, when space is needed for customers who are eating. Most freelancers accept these rules, but they admit that finding a good place to work can take a surprising amount of time.",
+   "items": [
+    {
+     "id": "rd-cafe-1",
+     "kind": "tfng",
+     "prompt": "True, false or not given?",
+     "context": "Many freelancers find a café cheaper than renting a desk.",
+     "options": [
+      "True",
+      "False",
+      "Not given"
+     ],
+     "answers": [
+      "True"
+     ]
+    },
+    {
+     "id": "rd-cafe-2",
+     "kind": "tfng",
+     "prompt": "True, false or not given?",
+     "context": "All cafés in London have banned laptops.",
+     "options": [
+      "True",
+      "False",
+      "Not given"
+     ],
+     "answers": [
+      "False"
+     ],
+     "explain": "Only a few cafés have laptop-free tables, and only at lunchtime."
+    },
+    {
+     "id": "rd-cafe-3",
+     "kind": "tfng",
+     "prompt": "True, false or not given?",
+     "context": "Most freelancers work in cafés every day of the week.",
+     "options": [
+      "True",
+      "False",
+      "Not given"
+     ],
+     "answers": [
+      "Not given"
+     ],
+     "explain": "The text does not say how often they work there."
+    },
+    {
+     "id": "rd-cafe-4",
+     "kind": "mcq",
+     "prompt": "Why do some cafés have laptop-free tables at lunchtime?",
+     "options": [
+      "They need space for customers who are eating",
+      "The Wi-Fi is too slow at lunchtime",
+      "Freelancers make too much noise"
+     ],
+     "answers": [
+      "They need space for customers who are eating"
+     ],
+     "tier": 1
+    }
+   ]
+  },
+  {
+   "id": "ls-dentist",
+   "type": "listening",
+   "title": "A message from the dentist",
+   "topic": "health",
+   "text": "Hello, this is Sarah from Riverside Dental Clinic. I'm calling about your appointment on Thursday the fourteenth at half past nine. Unfortunately, Doctor Patel will be at a conference that day, so we need to move it. We can offer you Friday the fifteenth at ten fifteen, or Monday the eighteenth at four o'clock. Please call us back before Wednesday. If we don't hear from you, we'll keep the Friday appointment for you. Thank you, and have a nice day.",
+   "items": [
+    {
+     "id": "ls-dentist-1",
+     "kind": "mcq",
+     "prompt": "Why does the appointment need to change?",
+     "options": [
+      "The dentist will be at a conference",
+      "The clinic is closed for repairs",
+      "Sarah is on holiday"
+     ],
+     "answers": [
+      "The dentist will be at a conference"
+     ],
+     "tier": 1
+    },
+    {
+     "id": "ls-dentist-2",
+     "kind": "gap",
+     "prompt": "The new time on Friday is ___ fifteen.",
+     "answers": [
+      "ten",
+      "10"
+     ],
+     "tier": 1
+    },
+    {
+     "id": "ls-dentist-3",
+     "kind": "gap",
+     "prompt": "Please call back before ___.",
+     "answers": [
+      "Wednesday"
+     ],
+     "tier": 1
+    },
+    {
+     "id": "ls-dentist-4",
+     "kind": "mcq",
+     "prompt": "What happens if you don't call back?",
+     "options": [
+      "You keep the Friday appointment",
+      "The appointment is cancelled",
+      "They call you again on Monday"
+     ],
+     "answers": [
+      "You keep the Friday appointment"
+     ],
+     "tier": 1
+    }
+   ]
+  },
+  {
+   "id": "rd-forget",
+   "type": "reading",
+   "title": "Why we forget new words",
+   "topic": "study",
+   "text": "If you learn a new word and never use it again, you will probably forget most of it within a few days. Psychologists call this the forgetting curve. The good news is that each time you review a word, you forget it more slowly. That is why short reviews spread over several days work better than repeating a word ten times in one evening. Using a word in a sentence of your own also helps more than reading it again, because your brain has to find the word instead of simply recognising it. In short: review a little and often, and try to produce new words, not only recognise them.",
+   "items": [
+    {
+     "id": "rd-forget-1",
+     "kind": "tfng",
+     "prompt": "True, false or not given?",
+     "context": "Repeating a word ten times in one evening is the best method.",
+     "options": [
+      "True",
+      "False",
+      "Not given"
+     ],
+     "answers": [
+      "False"
+     ],
+     "explain": "The text says spaced reviews work better."
+    },
+    {
+     "id": "rd-forget-2",
+     "kind": "tfng",
+     "prompt": "True, false or not given?",
+     "context": "Writing your own sentence with a word helps you remember it.",
+     "options": [
+      "True",
+      "False",
+      "Not given"
+     ],
+     "answers": [
+      "True"
+     ]
+    },
+    {
+     "id": "rd-forget-3",
+     "kind": "tfng",
+     "prompt": "True, false or not given?",
+     "context": "The forgetting curve was discovered in the twentieth century.",
+     "options": [
+      "True",
+      "False",
+      "Not given"
+     ],
+     "answers": [
+      "Not given"
+     ],
+     "explain": "The text does not say when it was discovered."
+    },
+    {
+     "id": "rd-forget-4",
+     "kind": "mcq",
+     "prompt": "Why does using a word help more than reading it?",
+     "options": [
+      "Your brain has to find the word itself",
+      "It takes less time",
+      "You see the spelling again"
+     ],
+     "answers": [
+      "Your brain has to find the word itself"
+     ],
+     "tier": 1
+    }
+   ]
+  },
+  {
+   "id": "ls-train",
+   "type": "listening",
+   "title": "At the station",
+   "topic": "travel",
+   "text": "Good afternoon. This is an announcement for passengers travelling to Manchester. The fourteen twenty service is running about twenty-five minutes late because of a signal problem near Crewe. It will now leave from platform six, not platform two. Passengers with seat reservations should note that coach C is closed today, and reservations in coach C are not valid. Please sit in coach D or E instead. We apologise for the delay.",
+   "items": [
+    {
+     "id": "ls-train-1",
+     "kind": "gap",
+     "prompt": "The train is about ___ minutes late.",
+     "answers": [
+      "twenty-five",
+      "25",
+      "twenty five"
+     ],
+     "tier": 1
+    },
+    {
+     "id": "ls-train-2",
+     "kind": "mcq",
+     "prompt": "Which platform does the train leave from now?",
+     "options": [
+      "Platform 6",
+      "Platform 2",
+      "Platform 4"
+     ],
+     "answers": [
+      "Platform 6"
+     ],
+     "tier": 1
+    },
+    {
+     "id": "ls-train-3",
+     "kind": "mcq",
+     "prompt": "Why is the train late?",
+     "options": [
+      "A signal problem",
+      "Bad weather",
+      "A missing driver"
+     ],
+     "answers": [
+      "A signal problem"
+     ],
+     "tier": 1
+    },
+    {
+     "id": "ls-train-4",
+     "kind": "tfng",
+     "prompt": "True, false or not given?",
+     "context": "Passengers with reservations in coach C can still use their seats.",
+     "options": [
+      "True",
+      "False",
+      "Not given"
+     ],
+     "answers": [
+      "False"
+     ],
+     "explain": "Coach C is closed and those reservations are not valid."
+    }
+   ]
+  }
+ ],
+ "fauxAmis": [
+  {
+   "id": "fa-actually",
+   "en": "actually",
+   "fr": "actuellement",
+   "means": "en fait, en réalité",
+   "items": [
+    {
+     "id": "fa-actually-1",
+     "kind": "mcq",
+     "prompt": "What does \"actually\" mean?",
+     "options": [
+      "en fait, en réalité",
+      "actuellement",
+      "activement"
+     ],
+     "answers": [
+      "en fait, en réalité"
+     ],
+     "tier": 1
+    },
+    {
+     "id": "fa-actually-2",
+     "kind": "mcq",
+     "prompt": "Which sentence means \"Actuellement, je travaille à Lyon\"?",
+     "options": [
+      "I'm currently working in Lyon",
+      "I'm actually working in Lyon"
+     ],
+     "answers": [
+      "I'm currently working in Lyon"
+     ],
+     "tier": 1,
+     "explain": "Actuellement = currently, at the moment."
+    },
+    {
+     "id": "fa-actually-3",
+     "kind": "translate",
+     "prompt": "Say it in English.",
+     "context": "Actuellement, je suis en télétravail.",
+     "answers": [
+      "I'm currently working from home",
+      "Currently, I'm working from home",
+      "At the moment, I'm working from home",
+      "I'm working from home at the moment",
+      "I'm currently working remotely",
+      "I'm working remotely at the moment"
+     ],
+     "mode": "check",
+     "tier": 2
+    }
+   ]
+  },
+  {
+   "id": "fa-eventually",
+   "en": "eventually",
+   "fr": "éventuellement",
+   "means": "finalement, au bout du compte",
+   "items": [
+    {
+     "id": "fa-eventually-1",
+     "kind": "mcq",
+     "prompt": "What does \"eventually\" mean?",
+     "options": [
+      "finalement, au bout du compte",
+      "éventuellement, peut-être",
+      "immédiatement"
+     ],
+     "answers": [
+      "finalement, au bout du compte"
+     ],
+     "tier": 1
+    },
+    {
+     "id": "fa-eventually-2",
+     "kind": "mcq",
+     "prompt": "Which sentence means \"On pourrait éventuellement changer la date\"?",
+     "options": [
+      "We could possibly change the date",
+      "We could eventually change the date"
+     ],
+     "answers": [
+      "We could possibly change the date"
+     ],
+     "tier": 1,
+     "explain": "Éventuellement = possibly, perhaps."
+    },
+    {
+     "id": "fa-eventually-3",
+     "kind": "gap",
+     "prompt": "After three hours of waiting, the bus ___ arrived.",
+     "answers": [
+      "eventually",
+      "finally"
+     ],
+     "tier": 1
+    }
+   ]
+  },
+  {
+   "id": "fa-library",
+   "en": "library",
+   "fr": "librairie",
+   "means": "bibliothèque",
+   "items": [
+    {
+     "id": "fa-library-1",
+     "kind": "mcq",
+     "prompt": "Where do you buy books?",
+     "options": [
+      "in a bookshop",
+      "in a library"
+     ],
+     "answers": [
+      "in a bookshop"
+     ],
+     "tier": 1,
+     "explain": "Librairie = bookshop (US: bookstore). Library = bibliothèque."
+    },
+    {
+     "id": "fa-library-2",
+     "kind": "tapError",
+     "prompt": "Tap the word that needs fixing.",
+     "context": "I bought this novel at the library near my office.",
+     "words": [
+      "I",
+      "bought",
+      "this",
+      "novel",
+      "at",
+      "the",
+      "library",
+      "near",
+      "my",
+      "office."
+     ],
+     "answers": [
+      "library"
+     ],
+     "explain": "You borrow books from a library. You buy them in a bookshop.",
+     "tier": 1
+    },
+    {
+     "id": "fa-library-3",
+     "kind": "gap",
+     "prompt": "You can borrow books for free at the public ___.",
+     "answers": [
+      "library"
+     ],
+     "tier": 1
+    }
+   ]
+  },
+  {
+   "id": "fa-sensible",
+   "en": "sensible",
+   "fr": "sensible",
+   "means": "raisonnable",
+   "items": [
+    {
+     "id": "fa-sensible-1",
+     "kind": "mcq",
+     "prompt": "What does \"sensible\" mean in English?",
+     "options": [
+      "raisonnable",
+      "sensible, émotif",
+      "fragile"
+     ],
+     "answers": [
+      "raisonnable"
+     ],
+     "tier": 1
+    },
+    {
+     "id": "fa-sensible-2",
+     "kind": "tapError",
+     "prompt": "Tap the word that needs fixing.",
+     "context": "My skin is very sensible to the sun.",
+     "words": [
+      "My",
+      "skin",
+      "is",
+      "very",
+      "sensible",
+      "to",
+      "the",
+      "sun."
+     ],
+     "answers": [
+      "sensible"
+     ],
+     "explain": "Sensible (FR) = sensitive: my skin is very sensitive to the sun.",
+     "tier": 1
+    },
+    {
+     "id": "fa-sensible-3",
+     "kind": "mcq",
+     "prompt": "It was a ___ decision to save some money first.",
+     "options": [
+      "sensible",
+      "sensitive"
+     ],
+     "answers": [
+      "sensible"
+     ],
+     "tier": 1
+    }
+   ]
+  }
+ ],
+ "writing": [
+  {
+   "id": "wr-absent",
+   "title": "Email to a colleague",
+   "task": "You can't attend tomorrow's team meeting. Write a short email to your colleague: explain why, suggest another time to talk, and ask them to keep you in the loop.",
+   "targetWords": [
+    80,
+    120
+   ],
+   "checklist": [
+    "A greeting and a clear reason",
+    "Another time suggested",
+    "Asked to be kept informed",
+    "A polite closing"
+   ]
+  },
+  {
+   "id": "wr-cafe",
+   "title": "Your opinion",
+   "task": "Some people prefer working in cafés rather than at home or in an office. Give your opinion in a short paragraph, with one reason and one example.",
+   "targetWords": [
+    100,
+    150
+   ],
+   "checklist": [
+    "A clear opinion in the first sentence",
+    "One reason, explained",
+    "One concrete example",
+    "A closing sentence"
+   ]
+  }
+ ],
+ "warmups": [
+  {
+   "id": "wu-agree",
+   "kind": "tapError",
+   "prompt": "Tap the word that needs fixing.",
+   "context": "I am agree with you.",
+   "words": [
+    "I",
+    "am",
+    "agree",
+    "with",
+    "you."
+   ],
+   "answers": [
+    "am"
+   ],
+   "explain": "\"Agree\" is a verb: I agree with you.",
+   "tier": 1
+  },
+  {
+   "id": "wu-explain",
+   "kind": "tapError",
+   "prompt": "Tap the word that needs fixing.",
+   "context": "She explained me the problem.",
+   "words": [
+    "She",
+    "explained",
+    "me",
+    "the",
+    "problem."
+   ],
+   "answers": [
+    "me"
+   ],
+   "explain": "Explain something to someone: she explained the problem to me.",
+   "tier": 1
+  },
+  {
+   "id": "wu-depend",
+   "kind": "tapError",
+   "prompt": "Tap the word that needs fixing.",
+   "context": "It depends of the weather.",
+   "words": [
+    "It",
+    "depends",
+    "of",
+    "the",
+    "weather."
+   ],
+   "answers": [
+    "of"
+   ],
+   "explain": "Depend on: it depends on the weather.",
+   "tier": 1
+  },
+  {
+   "id": "wu-age",
+   "kind": "tapError",
+   "prompt": "Tap the word that needs fixing.",
+   "context": "I have 30 years.",
+   "words": [
+    "I",
+    "have",
+    "30",
+    "years."
+   ],
+   "answers": [
+    "have"
+   ],
+   "explain": "For age, use \"be\": I am 30.",
+   "tier": 1
+  },
+  {
+   "id": "wu-forward",
+   "kind": "mcq",
+   "prompt": "I'm looking forward to ___ you.",
+   "options": [
+    "seeing",
+    "see"
+   ],
+   "answers": [
+    "seeing"
+   ],
+   "tier": 1,
+   "explain": "Look forward to + -ing."
+  },
+  {
+   "id": "wu-married",
+   "kind": "tapError",
+   "prompt": "Tap the word that needs fixing.",
+   "context": "He is married with a doctor.",
+   "words": [
+    "He",
+    "is",
+    "married",
+    "with",
+    "a",
+    "doctor."
+   ],
+   "answers": [
+    "with"
+   ],
+   "explain": "Married to someone.",
+   "tier": 1
+  },
+  {
+   "id": "wu-for",
+   "kind": "gap",
+   "prompt": "I've been waiting ___ twenty minutes.",
+   "answers": [
+    "for"
+   ],
+   "tier": 1,
+   "explain": "For + a length of time. Since + a starting point."
+  },
+  {
+   "id": "wu-borrow",
+   "kind": "tapError",
+   "prompt": "Tap the word that needs fixing.",
+   "context": "Can you borrow me your pen?",
+   "words": [
+    "Can",
+    "you",
+    "borrow",
+    "me",
+    "your",
+    "pen?"
+   ],
+   "answers": [
+    "borrow"
+   ],
+   "explain": "Lend = prêter, borrow = emprunter: can you lend me your pen?",
+   "tier": 1
+  },
+  {
+   "id": "wu-fewer",
+   "kind": "mcq",
+   "prompt": "There are ___ people than last year.",
+   "options": [
+    "fewer",
+    "less"
+   ],
+   "answers": [
+    "fewer"
+   ],
+   "tier": 2,
+   "explain": "Fewer with plural nouns you can count."
+  },
+  {
+   "id": "wu-didnt",
+   "kind": "tapError",
+   "prompt": "Tap the word that needs fixing.",
+   "context": "I didn't went to the meeting.",
+   "words": [
+    "I",
+    "didn't",
+    "went",
+    "to",
+    "the",
+    "meeting."
+   ],
+   "answers": [
+    "went"
+   ],
+   "explain": "After didn't, use the base verb: I didn't go.",
+   "tier": 1
+  },
+  {
+   "id": "wu-goodat",
+   "kind": "mcq",
+   "prompt": "She's very good ___ languages.",
+   "options": [
+    "at",
+    "in",
+    "on"
+   ],
+   "answers": [
+    "at"
+   ],
+   "tier": 1
+  },
+  {
+   "id": "wu-discuss",
+   "kind": "tapError",
+   "prompt": "Tap the word that needs fixing.",
+   "context": "We discussed about the budget.",
+   "words": [
+    "We",
+    "discussed",
+    "about",
+    "the",
+    "budget."
+   ],
+   "answers": [
+    "about"
+   ],
+   "explain": "Discuss something, with no \"about\": we discussed the budget.",
+   "tier": 1
+  },
+  {
+   "id": "wu-if",
+   "kind": "gap",
+   "prompt": "If I ___ more time, I would travel more.",
+   "answers": [
+    "had"
+   ],
+   "tier": 2,
+   "explain": "If + past, would + verb."
+  },
+  {
+   "id": "wu-people",
+   "kind": "tapError",
+   "prompt": "Tap the word that needs fixing.",
+   "context": "The people is very friendly here.",
+   "words": [
+    "The",
+    "people",
+    "is",
+    "very",
+    "friendly",
+    "here."
+   ],
+   "answers": [
+    "is"
+   ],
+   "explain": "People is plural: the people are very friendly.",
+   "tier": 1
+  },
+  {
+   "id": "wu-habit",
+   "kind": "mcq",
+   "prompt": "I ___ to the gym three times a week.",
+   "options": [
+    "go",
+    "am going"
+   ],
+   "answers": [
+    "go"
+   ],
+   "tier": 1,
+   "explain": "A habit takes the present simple."
+  },
+  {
+   "id": "wu-usedto",
+   "kind": "tapError",
+   "prompt": "Tap the word that needs fixing.",
+   "context": "I'm used to work late.",
+   "words": [
+    "I'm",
+    "used",
+    "to",
+    "work",
+    "late."
+   ],
+   "answers": [
+    "work"
+   ],
+   "explain": "Be used to + -ing: I'm used to working late.",
+   "tier": 2
+  }
+ ],
+ "words": [
+  {
+   "id": "w-tackle",
+   "term": "tackle",
+   "meaning": "s'attaquer à (un problème)",
+   "example": "We need to tackle this issue before the launch.",
+   "topic": "work"
+  },
+  {
+   "id": "w-deadline",
+   "term": "deadline",
+   "meaning": "date limite",
+   "example": "The deadline for the report is Friday.",
+   "topic": "work"
+  },
+  {
+   "id": "w-reliable",
+   "term": "reliable",
+   "meaning": "fiable",
+   "example": "She's the most reliable person on the team.",
+   "topic": "work"
+  },
+  {
+   "id": "w-postpone",
+   "term": "postpone",
+   "meaning": "reporter, repousser",
+   "example": "The meeting was postponed until next week.",
+   "topic": "work"
+  },
+  {
+   "id": "w-thorough",
+   "term": "thorough",
+   "meaning": "minutieux, approfondi",
+   "example": "The auditor did a thorough check.",
+   "topic": "work"
+  },
+  {
+   "id": "w-overlook",
+   "term": "overlook",
+   "meaning": "négliger, ne pas remarquer",
+   "example": "It's easy to overlook small details.",
+   "topic": "work"
+  },
+  {
+   "id": "w-straightforward",
+   "term": "straightforward",
+   "meaning": "simple, clair",
+   "example": "The instructions were straightforward.",
+   "topic": "daily"
+  },
+  {
+   "id": "w-cope",
+   "term": "cope with",
+   "meaning": "faire face à",
+   "example": "How do you cope with stress at work?",
+   "topic": "health"
+  },
+  {
+   "id": "w-drawback",
+   "term": "drawback",
+   "meaning": "inconvénient",
+   "example": "The main drawback is the price.",
+   "topic": "daily"
+  },
+  {
+   "id": "w-relyon",
+   "term": "rely on",
+   "meaning": "compter sur",
+   "example": "You can rely on me.",
+   "topic": "social"
+  },
+  {
+   "id": "w-awareness",
+   "term": "awareness",
+   "meaning": "prise de conscience",
+   "example": "Awareness of the problem is growing.",
+   "topic": "media"
+  },
+  {
+   "id": "w-setup",
+   "term": "set up",
+   "meaning": "mettre en place",
+   "example": "We set up a new process last month.",
+   "topic": "work"
+  },
+  {
+   "id": "w-workload",
+   "term": "workload",
+   "meaning": "charge de travail",
+   "example": "My workload is heavy this week.",
+   "topic": "work"
+  },
+  {
+   "id": "w-pointout",
+   "term": "point out",
+   "meaning": "faire remarquer",
+   "example": "She pointed out a mistake in the table.",
+   "topic": "work"
+  },
+  {
+   "id": "w-likely",
+   "term": "likely",
+   "meaning": "probable",
+   "example": "It's likely to rain tomorrow.",
+   "topic": "daily"
+  },
+  {
+   "id": "w-struggle",
+   "term": "struggle",
+   "meaning": "avoir du mal",
+   "example": "I struggle to understand fast speakers.",
+   "topic": "study"
+  },
+  {
+   "id": "w-outcome",
+   "term": "outcome",
+   "meaning": "résultat, issue",
+   "example": "We're happy with the outcome.",
+   "topic": "work"
+  },
+  {
+   "id": "w-figureout",
+   "term": "figure out",
+   "meaning": "comprendre, trouver",
+   "example": "I can't figure out how this works.",
+   "topic": "tech"
+  },
+  {
+   "id": "w-shortage",
+   "term": "shortage",
+   "meaning": "pénurie",
+   "example": "There's a shortage of nurses.",
+   "topic": "health"
+  },
+  {
+   "id": "w-runout",
+   "term": "run out of",
+   "meaning": "être à court de",
+   "example": "We've run out of coffee.",
+   "topic": "daily"
+  },
+  {
+   "id": "w-lookforward",
+   "term": "look forward to",
+   "meaning": "avoir hâte de",
+   "example": "I'm looking forward to the holidays.",
+   "topic": "social"
+  },
+  {
+   "id": "w-feedback",
+   "term": "feedback",
+   "meaning": "retour, commentaires",
+   "example": "Thanks for your feedback.",
+   "topic": "work"
+  },
+  {
+   "id": "w-commute",
+   "term": "commute",
+   "meaning": "trajet domicile-travail",
+   "example": "My commute takes forty minutes.",
+   "topic": "travel"
+  },
+  {
+   "id": "w-incharge",
+   "term": "be in charge of",
+   "meaning": "être responsable de",
+   "example": "Who is in charge of the project?",
+   "topic": "work"
+  }
+ ]
+}

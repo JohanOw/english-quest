@@ -1,0 +1,11 @@
+node_modules/
+dist/
+# Personal learning data: never committed
+*.eqbackup.json
+english-quest-backup*.json
+save/
+# Private notes live in english-quest-private, never here
+STATE.md
+ENGLISH_QUEST_STATE.md
+.claude/
+.env*

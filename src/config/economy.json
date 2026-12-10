@@ -1,0 +1,23 @@
+{
+  "_note": "Rewards and level curve. Edit these numbers to tune the game: no code change needed.",
+  "answer": {
+    "rec": { "xp": 5, "coins": 2 },
+    "prod": { "xp": 8, "coins": 3 },
+    "selfCorrect": { "xp": 6, "coins": 2 },
+    "typo": { "xp": 6, "coins": 2 }
+  },
+  "stepDone": {
+    "warmup": { "xp": 10, "coins": 5 },
+    "expression": { "xp": 20, "coins": 10 },
+    "grammar": { "xp": 20, "coins": 10 },
+    "input": { "xp": 15, "coins": 8 },
+    "faux": { "xp": 10, "coins": 5 },
+    "words": { "xp": 10, "coins": 5 },
+    "writing": { "xp": 30, "coins": 20 }
+  },
+  "programmeDone": { "xp": 25, "coins": 20 },
+  "weekBonus": { "days": 5, "coins": 60 },
+  "practice": { "perCorrect": { "xp": 2, "coins": 1 }, "maxCoinsPerDay": 40 },
+  "antiGrind": { "maxRewardedPerItemPerDay": 3 },
+  "levels": { "base": 250, "step": 100 }
+}
