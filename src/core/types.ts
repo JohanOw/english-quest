@@ -267,4 +267,6 @@ export interface PackRecord {
   importedAt: number;
   /** Packs imported by the user are stored whole; shipped packs are only referenced. */
   data?: Pack;
+  /** Downloaded from packs/ in the private GitHub save repo: not in backups (GitHub already has it). */
+  remote?: boolean;
 }

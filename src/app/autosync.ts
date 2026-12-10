@@ -3,7 +3,7 @@
 // - after each change: syncSoon() pushes
 // - leaving the app: last push (keepalive)
 // - both sides changed: a sheet asks which version to keep. Nothing is overwritten silently.
-import { pushNow, reconcile, resolveConflict, type SyncResult } from '../data/sync';
+import { pushNow, pullPacks, reconcile, resolveConflict, type SyncResult } from '../data/sync';
 import { forgetPacks } from './store';
 import { currentPath, render } from '../router';
 import { h, sheet, toast } from '../ui/dom';
@@ -46,6 +46,11 @@ export function syncSoon(delay = 1500): void {
 export const syncNow = async (): Promise<void> => {
   if (currentPath() === '/session' || currentPath() === '/practice') return;
   await handle(reconcile());
+  // New question packs from GitHub's packs/ folder: in the background, never blocks the app, errors stay silent.
+  try {
+    const r = await pullPacks();
+    if (r.added.length) { forgetPacks(); if (currentPath() !== '/session' && currentPath() !== '/practice') void render(); toast(`New questions: ${r.added.join(', ')}`); }
+  } catch { /* offline or no packs folder: try again next time */ }
 };
 export { askConflict };
 

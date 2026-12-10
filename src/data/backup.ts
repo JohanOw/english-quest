@@ -5,7 +5,7 @@ import { STORES, all, replaceStores, kvGet, kvSet, DB_VERSION, type StoreName } 
 export const BACKUP_FORMAT = 'english-quest-backup';
 export const BACKUP_FILE = 'english-quest-backup.json';
 /** kv keys that never leave the phone and survive a restore. */
-export const LOCAL_ONLY_KV = ['sync', 'undoRestore'];
+export const LOCAL_ONLY_KV = ['sync', 'undoRestore', 'packSync'];
 
 export interface Backup {
   format: typeof BACKUP_FORMAT;
@@ -21,7 +21,9 @@ export async function buildBackup(appVersion = __APP_VERSION__): Promise<Backup>
   const stores = {} as Backup['stores'];
   for (const s of STORES) {
     const rows = await all<{ id: string }>(s);
-    stores[s] = s === 'kv' ? rows.filter((r) => !LOCAL_ONLY_KV.includes(r.id)) : rows;
+    // Packs pulled from GitHub's packs/ folder stay out: they are already on GitHub and would make the backup too large.
+    stores[s] = s === 'kv' ? rows.filter((r) => !LOCAL_ONLY_KV.includes(r.id))
+      : s === 'packs' ? rows.filter((r) => !(r as { remote?: boolean }).remote) : rows;
   }
   return { format: BACKUP_FORMAT, schema: DB_VERSION, app: appVersion, exportedAt: new Date().toISOString(), stores };
 }
@@ -64,6 +66,10 @@ export async function restoreBackup(b: Backup): Promise<void> {
   const before = await buildBackup();
   const data = {} as Record<StoreName, { id: string }[]>;
   for (const s of STORES) data[s] = b.stores[s] || [];
+  // Packs pulled from GitHub are not in backups: keep them instead of downloading them again.
+  const ids = new Set(data.packs.map((r) => r.id));
+  const pulled = (await all<{ id: string; remote?: boolean }>('packs')).filter((r) => r.remote && !ids.has(r.id));
+  data.packs = [...data.packs, ...pulled];
   await replaceStores(data, LOCAL_ONLY_KV);
   await kvSet('undoRestore', before);
 }

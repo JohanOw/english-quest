@@ -101,10 +101,10 @@ export const itemCount = (p: Pack) => [...p.expressions, ...p.grammar, ...p.pass
  * Stores the pack (replacing an earlier import with the same id) and adds its words to the word list.
  * Idempotent: importing the same file twice changes nothing. A word that already exists keeps the learner's version.
  */
-export async function importPack(text: string): Promise<ImportSummary> {
+export async function importPack(text: string, opts: { remote?: boolean } = {}): Promise<ImportSummary> {
   const { pack, dropped } = parsePackText(text);
   const replaced = !!(await get<PackRecord>('packs', pack.id));
-  await put<PackRecord>('packs', { id: pack.id, version: pack.version, importedAt: Date.now(), data: pack });
+  await put<PackRecord>('packs', { id: pack.id, version: pack.version, importedAt: Date.now(), data: pack, ...(opts.remote ? { remote: true } : {}) });
   const have = new Set((await all<Word>('words')).map((w) => w.id));
   const now = Date.now();
   const add: Word[] = pack.words.filter((w) => !have.has(w.id)).map((w) => ({

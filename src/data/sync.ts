@@ -7,9 +7,14 @@
 // The token stays on this phone (kv "sync"): never exported, never in a backup file, kept across a restore.
 import { kvGet, kvSet, kvDel } from '../db/idb';
 import { buildBackup, validateBackup, restoreBackup, type Backup } from './backup';
+import { importPack } from '../core/packs';
+import { get } from '../db/idb';
+import type { PackRecord } from '../core/types';
 
 const API = 'https://api.github.com';
 export const SYNC_FILE = 'data/english-quest.json';
+/** Question packs Johan adds to the private repo. Each .json file is imported on sync. */
+export const PACKS_DIR = 'packs';
 /** keepalive requests (sent while the app goes to the background) are limited to 64 KB. */
 const KEEPALIVE_MAX = 60000;
 
@@ -73,7 +78,7 @@ function messageFor(status: number, detail: string): string {
 
 export function client(cfg: { owner: string; repo: string; token: string }, fetchFn: FetchFn = (...a) => fetch(...a)) {
   const base = `${API}/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}`;
-  async function call<T>(path: string, opts: { method?: string; body?: string; keepalive?: boolean } = {}): Promise<T> {
+  async function call<T>(path: string, opts: { method?: string; body?: string; keepalive?: boolean; raw?: boolean } = {}): Promise<T> {
     let res: Response;
     try {
       res = await fetchFn(base + path, {
@@ -81,7 +86,7 @@ export function client(cfg: { owner: string; repo: string; token: string }, fetc
         keepalive: !!opts.keepalive,
         cache: 'no-store',
         headers: {
-          Accept: 'application/vnd.github+json',
+          Accept: opts.raw ? 'application/vnd.github.raw+json' : 'application/vnd.github+json',
           Authorization: `Bearer ${cfg.token}`,
           'X-GitHub-Api-Version': '2022-11-28',
           ...(opts.body ? { 'Content-Type': 'application/json' } : {}),
@@ -91,7 +96,7 @@ export function client(cfg: { owner: string; repo: string; token: string }, fetc
     } catch {
       throw new GitHubError('No network: sync will try again later.');
     }
-    if (res.ok) return res.json() as Promise<T>;
+    if (res.ok) return (opts.raw ? res.text() : res.json()) as Promise<T>;
     let detail = '';
     try { detail = ((await res.json()) as { message?: string }).message || ''; } catch { /* empty body */ }
     throw new GitHubError(messageFor(res.status, detail), res.status);
@@ -110,6 +115,15 @@ export function client(cfg: { owner: string; repo: string; token: string }, fetc
       if (r.encoding !== 'base64' || !r.content) throw new GitHubError('The GitHub backup is too large to read (over 1 MB).');
       try { return { data: JSON.parse(b64ToUtf8(r.content)), sha: r.sha }; } catch { throw new GitHubError('The GitHub backup is damaged (invalid JSON).'); }
     },
+    /** Files in packs/ (empty when the folder does not exist). */
+    async listPacks(): Promise<{ name: string; path: string; sha: string }[]> {
+      let r: unknown;
+      try { r = await call(`/contents/${PACKS_DIR}`); } catch (e) { if ((e as GitHubError).status === 404) return []; throw e; }
+      if (!Array.isArray(r)) return [];
+      return (r as { type: string; name: string; path: string; sha: string }[]).filter((f) => f.type === 'file' && /\.json$/i.test(f.name));
+    },
+    /** Raw text of a file (works up to 100 MB, unlike the base64 read). */
+    readText: (path: string) => call<string>(`/contents/${path.split('/').map(encodeURIComponent).join('/')}`, { raw: true }),
     async write(text: string, sha: string | null, keepalive = false): Promise<string> {
       const body = JSON.stringify({ message: `English Quest backup ${new Date().toISOString()}`, content: utf8ToB64(text), ...(sha ? { sha } : {}) });
       const r = await call<{ content: { sha: string } }>(`/contents/${SYNC_FILE}`, { method: 'PUT', body, keepalive: keepalive && body.length < KEEPALIVE_MAX });
@@ -248,6 +262,38 @@ export function resolveConflict(keep: 'github' | 'phone', fetchFn?: FetchFn): Pr
     const local = await buildBackup();
     const sha = await gh.write(JSON.stringify(local), remote?.sha ?? null);
     await patchConfig({ sha, lastHash: contentHash(local), lastSync: Date.now(), lastError: null, conflict: false });
+  });
+}
+
+export interface PackSyncEntry { sha: string; id: string }
+export interface PackPullResult { added: string[]; failed: string[] }
+
+/**
+ * Imports the question packs found in packs/ of the private repo. Only new or changed files are downloaded.
+ * Additive and safe: a pack only replaces an earlier copy of itself; words Johan already has keep his version;
+ * his own words, Studio packs and progress are never touched. A bad file is skipped, the others still import.
+ */
+export function pullPacks(fetchFn?: FetchFn): Promise<PackPullResult> {
+  return serial(async () => {
+    const res: PackPullResult = { added: [], failed: [] };
+    const cfg = await kvGet<SyncConfig>('sync');
+    if (!cfg?.token || cfg.conflict) return res;
+    const gh = client(cfg, fetchFn);
+    const files = await gh.listPacks();
+    const seen = (await kvGet<Record<string, PackSyncEntry>>('packSync')) || {};
+    for (const f of files) {
+      const prev = seen[f.path];
+      if (prev && prev.sha === f.sha && (await get<PackRecord>('packs', prev.id))) continue;
+      try {
+        const sum = await importPack(await gh.readText(f.path), { remote: true });
+        seen[f.path] = { sha: f.sha, id: sum.packId };
+        res.added.push(sum.title);
+      } catch {
+        res.failed.push(f.name);
+      }
+    }
+    await kvSet('packSync', seen);
+    return res;
   });
 }
 
