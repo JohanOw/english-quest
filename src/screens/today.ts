@@ -1,12 +1,21 @@
 import { h, mount } from '../ui/dom';
-import { getProfile, getSession, getSettings } from '../app/store';
+import { getProfile, getSession, loadPacks } from '../app/store';
 import { dayKey, levelFromXp, weekDays } from '../core/progress';
-import { kvGet } from '../db/idb';
 import { icon, tabbar } from './shell';
 import { go } from '../router';
+import { PIP } from '../art/pip';
+
+const MOTIFS = ['chat', 'ear', 'pen'];
+const TILT = [-4, 3, -2, 2, -3, 1, -1];
+
+function pip(pose: 'sit' | 'cheer' | 'sleep'): HTMLElement {
+  const d = h('div', { class: 'qpip', 'aria-hidden': 'true' });
+  d.innerHTML = `<svg viewBox="-27 -50 54 62">${PIP[pose]}</svg>`;
+  return d;
+}
 
 export async function todayScreen(): Promise<void> {
-  const [p, s, settings, lastBackup, sync] = await Promise.all([getProfile(), getSession(), getSettings(), kvGet<number>('lastBackup'), kvGet<{ token?: string }>('sync')]);
+  const [p, s, packs] = await Promise.all([getProfile(), getSession(), loadPacks()]);
   const lv = levelFromXp(p.xp);
   const today = s && s.date === dayKey() ? s : undefined;
   const doneToday = p.daysDone.includes(dayKey());
@@ -17,38 +26,67 @@ export async function todayScreen(): Promise<void> {
   const at = doneToday ? total : today?.step ?? 0;
   const left = Math.max(0, total - at);
   const lvPct = Math.round((lv.into / lv.need) * 100);
+  const hour = new Date().getHours();
+  const greeting = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
+  const questName = hour >= 18 ? "Tonight's quest" : "Today's quest";
+  const steps = today?.steps ?? [];
+  const current = steps[Math.min(at, steps.length - 1)];
 
-  const backupOld = !sync?.token && p.programmeCount > 0 && (!lastBackup || Date.now() - lastBackup > settings.backupReminderDays * 86400000);
+  const stepAt = (i: number) => (i < at || doneToday ? 'done' : i === at ? 'now' : 'todo');
+  const path = h('div', { class: 'qpath', 'aria-hidden': 'true' });
+  for (let i = 0; i < total; i++) {
+    const st = stepAt(i);
+    if (i) path.append(h('div', { class: `ln${st === 'done' ? ' done' : ''}` }));
+    path.append(h('div', { class: `dot ${st}` }, st === 'done' ? icon('check', 14) : null));
+  }
+
+  const passage = steps.find((x) => x.kind === 'input');
+  const passageType = packs.flatMap((pk) => pk.passages).find((ps) => ps.id === passage?.ref)?.type;
+  const row = (kind: string, label: string, text: string, ic: string, tint: string, color: string, idx: number) => {
+    const st = idx < 0 ? 'todo' : stepAt(idx);
+    const span = h('span', { class: 'qi', style: `background:${tint};color:${color}` }, icon(ic, 18));
+    return h('div', { class: `qrow${st === 'done' ? ' past' : ''}`, 'data-kind': kind },
+      span, h('div', { style: 'flex:1;min-width:0' }, h('div', { class: 'cap', style: 'font-size:10px' }, label), h('div', { class: 'qt' }, text)),
+      st === 'now' ? h('span', { class: 'cap', style: 'color:var(--accent)' }, 'now') : st === 'done' ? icon('check', 16) : null);
+  };
+  const idxOf = (k: string) => steps.findIndex((x) => x.kind === k);
+  const rows = h('div', { class: 'qrows' },
+    row('expression', 'Expression', steps[idxOf('expression')]?.title ?? 'A new expression', 'chat', 'rgba(57,116,255,.16)', '#5B8CFF', idxOf('expression')),
+    row('grammar', 'Grammar', steps[idxOf('grammar')]?.title ?? 'Grammar in context', 'pen', 'rgba(216,166,87,.16)', 'var(--accent)', idxOf('grammar')),
+    row('input', passageType === 'reading' ? 'Reading' : 'Listening', passage?.title ?? 'Reading or listening', passageType === 'reading' ? 'eye' : 'ear', 'rgba(217,130,91,.16)', '#D9825B', idxOf('input')));
+
+  const stampKids = week.map((d, i) => {
+    const cls = d.done ? 'done' : d.today ? 'today' : 'todo';
+    return h('div', { class: `stamp ${cls}`, style: `--r:${TILT[i]}deg`, 'aria-label': `${d.label}${d.done ? ', done' : d.today ? ', today' : ''}` },
+      d.done ? icon(MOTIFS[i % 3], 16) : d.today ? icon('today', 16) : null, h('span', {}, d.label));
+  });
 
   mount(
     h('main', { class: 'screen' },
-      // Header: level ring, XP bar, coin pill, settings (board: Main / Today).
-      h('div', { class: 'row between' },
-        h('div', { class: 'row', style: 'gap:10px' },
-          h('div', { class: 'ring', style: `--p:${lvPct}%`, 'aria-label': `Level ${lv.level}` }, h('b', {}, String(lv.level))),
-          h('div', {}, h('p', { class: 'small', style: 'font-weight:700' }, `Level ${lv.level}`), h('div', { class: 'minibar' }, h('i', { style: `width:${lvPct}%` })))),
+      h('div', { class: 'today-head' },
+        h('div', { class: 'row', style: 'gap:12px;min-width:0;flex:1' },
+          h('div', { class: 'avatar', 'aria-hidden': 'true' }, 'E'),
+          h('div', { style: 'flex:1;min-width:0' },
+            h('div', { class: 'serif', style: 'font-size:19px;line-height:1.15' }, greeting),
+            h('div', { class: 'row small', style: 'gap:8px;margin-top:4px' }, h('b', { style: 'color:var(--accent)' }, `Lv ${lv.level}`), h('div', { class: 'lvbar', role: 'progressbar', 'aria-valuenow': String(lvPct), 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-label': 'XP to next level' }, h('i', { style: `width:${lvPct}%` })), h('span', { class: 'muted' }, `${lv.into}/${lv.need} XP`)))),
         h('div', { class: 'row', style: 'gap:8px' },
-          h('span', { class: 'pill amber' }, icon('coin', 16), String(p.coins)),
-          h('button', { class: 'icon-btn', 'aria-label': 'Settings', onclick: () => go('#/settings') }, icon('gear', 20)))),
+          h('span', { class: 'coin' }, icon('coin', 16), p.coins.toLocaleString('en-GB')),
+          h('button', { class: 'gear', 'aria-label': 'Settings', onclick: () => go('#/settings') }, icon('gear', 18)))),
 
-      h('div', { class: 'glass', style: 'border-radius:20px;padding:12px 14px' },
-        h('div', { class: 'row between', style: 'margin-bottom:10px' }, h('p', { class: 'cap' }, 'This week'), h('span', { class: 'small muted' }, `${daysThisWeek}/5 for the bonus`)),
-        h('div', { class: 'week' }, week.map((d) => h('div', { class: `d${d.done ? ' done' : ''}${d.today ? ' today' : ''}` }, d.label, h('b', {}))))),
+      h('div', { style: 'margin-top:22px' }, h('div', { class: 'cap' }, 'Your week'), h('div', { class: 'small muted', style: 'margin-top:3px' }, `${daysThisWeek} stamp${daysThisWeek === 1 ? '' : 's'} · ${Math.max(0, 5 - daysThisWeek)} more for the weekly bonus`)),
+      h('div', { class: 'stamps', style: 'margin-top:2px' }, stampKids),
 
-      h('section', { class: 'hero' },
-        h('p', { class: 'cap teal' }, doneToday ? 'Today · done' : `Today · step ${Math.min(at + 1, total)} of ${total}`),
-        h('h1', {}, doneToday ? 'Nice work today' : started ? 'Pick up where you left off' : 'Ready for today?'),
-        h('p', { class: 'sub' }, doneToday ? 'Come back tomorrow, or practise your words.' : 'Warm-up, a new expression, grammar, reading or listening, a false friend and your words.'),
-        h('div', { class: 'steps', 'aria-hidden': 'true' }, Array.from({ length: total }, (_, i) => h('i', { class: i < at ? 'done' : i === at && !doneToday ? 'now' : '' }))),
+      h('section', { class: 'paper quest' },
+        h('div', { class: 'row', style: 'align-items:flex-start;gap:12px' },
+          h('div', { style: 'flex:1;min-width:0' },
+            h('div', { class: 'cap', style: 'color:var(--accent)' }, doneToday ? `${questName} · done` : `${questName} · step ${Math.min(at + 1, total)} of ${total}`),
+            h('h1', { class: 'qtitle' }, doneToday ? 'Nice work today' : started && current ? current.title : 'Ready for today?'),
+            h('div', { class: 'small muted', style: 'margin-top:6px' }, doneToday ? 'Come back tomorrow, or practise your words.' : `About ${Math.max(left, 1) * 2} minutes left`)),
+          pip(doneToday ? 'cheer' : 'sit')),
+        path,
+        rows,
         doneToday
-          ? h('button', { class: 'btn ghost', onclick: () => go('#/practice?quick') }, 'Quick practice')
-          : h('button', { class: 'btn', onclick: () => go('#/session') }, icon('play', 18), started ? 'Continue' : 'Start'),
-        doneToday ? null : h('div', { class: 'meta' }, h('span', {}, `~${left * 2} min left`), h('span', { class: 'pill teal', style: 'padding:3px 10px;font-size:13px' }, `${left} steps`))),
-
-      h('div', { class: 'tiles' },
-        h('a', { class: 'glass-tile locked', href: '#/home' }, h('span', { class: 'tile-icon amber' }, icon('home', 20)), h('b', {}, 'My Home'), h('span', { class: 'small muted' }, `Coming later · ${p.coins} coins saved`)),
-        h('a', { class: 'glass-tile', href: '#/practice' }, h('span', { class: 'tile-icon teal' }, icon('practice', 20)), h('b', {}, 'Practice'), h('span', { class: 'small muted' }, 'Translate, write'))),
-
-      backupOld ? h('div', { class: 'card stack' }, h('p', { class: 'small' }, 'Your progress is only on this device. Save a backup or turn on GitHub sync.'), h('button', { class: 'btn small ghost', onclick: () => go('#/settings') }, 'Open backup settings')) : null),
+          ? h('button', { class: 'btn', style: 'min-height:56px;font-size:17px', onclick: () => go('#/practice?quick') }, 'Quick practice')
+          : h('button', { class: 'btn', style: 'min-height:56px;font-size:17px', onclick: () => go('#/session') }, started ? 'Continue the quest' : 'Start the quest'))),
     tabbar());
 }

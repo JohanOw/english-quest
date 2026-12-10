@@ -8,7 +8,7 @@ import type { Item, ItemKind } from './types';
 export type Verdict =
   | { result: 'correct'; matched: string }
   | { result: 'typo'; matched: string } // accepted, the correct spelling is shown
-  | { result: 'wrong'; expected: string }
+  | { result: 'wrong'; expected: string; /** Every accepted answer, set on strict items. */ accepted?: string[] }
   | { result: 'unsure'; models: string[] }; // open answer: show model answers, user decides
 
 /** Kinds with an open answer: never marked wrong automatically. */
@@ -92,6 +92,9 @@ export function checkAnswer(item: Item, given: string): Verdict {
   const answers = item.answers.map(normalize);
   const exact = answers.findIndex((a) => a === g);
   if (exact >= 0) return { result: 'correct', matched: item.answers[exact] };
+
+  // Strict items: only the listed answers pass. No spelling tolerance, no self-assessment fallback.
+  if (item.strict) return { result: 'wrong', expected: item.answers[0], accepted: item.answers };
 
   const open = OPEN_KINDS.includes(item.kind);
   if (item.mode === 'self' || (open && g.length > 0 && item.kind === 'writing')) return { result: 'unsure', models: item.answers };

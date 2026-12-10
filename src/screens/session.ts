@@ -6,8 +6,9 @@ import { renderItem } from '../engine/exercise';
 import { finishStep, loadPacks, recordAnswer, resolveItem, saveSession, todaySession } from '../app/store';
 import { go } from '../router';
 import { syncSoon } from '../app/autosync';
+import { stepArt, type StepArt } from '../art/steps';
 
-const STEP_LABEL: Record<PlannedStep['kind'], string> = { warmup: 'Warm-up', expression: 'New expression', grammar: 'Grammar', input: 'Read & listen', faux: 'False friend', words: 'Your words', writing: 'Writing' };
+const STEP_LABEL: Record<PlannedStep['kind'], string> = { warmup: 'Warm-up', expression: 'New expression', grammar: 'Grammar', input: 'Read & listen', faux: 'False friend', drill: 'Level drill', words: 'Your words', writing: 'Writing' };
 
 async function introFor(step: PlannedStep): Promise<HTMLElement | null> {
   const packs = await loadPacks();
@@ -36,6 +37,13 @@ async function introFor(step: PlannedStep): Promise<HTMLElement | null> {
   return null;
 }
 
+/** Reading and listening passages get their own picture. */
+async function artFor(step: PlannedStep): Promise<StepArt> {
+  if (step.kind !== 'input') return step.kind;
+  const p = (await loadPacks()).flatMap((x) => x.passages).find((x) => x.id === step.ref);
+  return p?.type === 'listening' ? 'listening' : 'reading';
+}
+
 /** One plain sentence per step: what the learner does in it. */
 async function howTo(step: PlannedStep): Promise<string> {
   const n = step.itemIds.length;
@@ -45,6 +53,7 @@ async function howTo(step: PlannedStep): Promise<string> {
     case 'expression': return `Read the expression and its example. Then ${q} check that you can recognise and use it.`;
     case 'grammar': return `Read the rule. Then ${q}: spot the error, fill the gap or rewrite.`;
     case 'faux': return `A word that looks French but means something else. Then ${q} to fix it in memory.`;
+    case 'drill': return `${q} from your question packs, mixed formats. They start at C1 and get harder as you answer well.`;
     case 'words': return `Your own words. See the meaning or a sentence, then choose or type the English word.`;
     case 'writing': return 'Write a short text (at least 20 words). There is no wrong answer here.';
     case 'input': {
@@ -94,9 +103,9 @@ export async function sessionScreen(): Promise<void> {
     const step = s.steps[s.step];
     host.replaceChildren();
     const intro = await introFor(step);
-    if (withIntro && s.question === 0 && (intro || step.kind === 'warmup' || step.kind === 'words')) {
+    if (withIntro && s.question === 0 && (intro || step.kind === 'warmup' || step.kind === 'drill' || step.kind === 'words')) {
       host.append(h('div', { class: 'intro stack' },
-        h('p', { class: 'chip teal' }, STEP_LABEL[step.kind]),
+        h('div', { class: 'row step-head' }, stepArt(await artFor(step)), h('p', { class: 'chip teal' }, STEP_LABEL[step.kind])),
         intro ?? h('div', { class: 'card' }, h('h2', {}, step.title)),
         h('div', { class: 'how' }, h('span', { class: 'fb-label' }, 'What to do'), h('p', {}, await howTo(step)))),
         h('div', { class: 'bottom' }, h('button', { class: 'btn', onclick: () => void showStep(false) }, 'Start')));
@@ -110,7 +119,7 @@ export async function sessionScreen(): Promise<void> {
     host.append(area);
     renderItem(res.item, area,
       async (o) => {
-        const r = await recordAnswer(res.item!, o.correct, o.how, o.given);
+        const r = await recordAnswer(res.item!, o.correct, o.how, o.given, true, o.overridden);
         s = { ...s, xp: s.xp + r.xp, coins: s.coins + r.coins, total: s.total + 1, correct: s.correct + (o.correct ? 1 : 0), question: s.question + 1 };
         await saveSession(s);
         s = { ...s, question: s.question - 1 }; // stay on screen until Continue

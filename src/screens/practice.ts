@@ -3,7 +3,9 @@
 // Small rewards, coins capped per day. Creating new material lives in Settings > Content generation.
 import { h, mount, toast } from '../ui/dom';
 import { all } from '../db/idb';
-import type { Item, Mistake, SrsCard, Word, WritingPrompt } from '../core/types';
+import type { Attempt, Item, Mistake, SrsCard, Word, WritingPrompt } from '../core/types';
+import { eligible, levelState, LEVELS, pickByLevel, rankOf } from '../core/levels';
+import { itemIndex, spreadKinds } from '../core/planner';
 import { pickWords, shuffle, translateItem, type Answer, type Direction, type Filter } from '../core/practice';
 import { isDue } from '../core/srs';
 import { renderItem } from '../engine/exercise';
@@ -13,6 +15,7 @@ import { go } from '../router';
 import { syncSoon } from '../app/autosync';
 import { icon, tabbar } from './shell';
 import { sound } from '../ui/audio';
+import { scorePage } from './done';
 
 interface Prefs { mode: 'translate' | 'writing'; dir: Direction; answer: Answer; filter: Filter; count: number }
 /** Remembered while the app is open, so "Another round" keeps the same choices. */
@@ -21,23 +24,27 @@ const prefs: Prefs = { mode: 'translate', dir: 'fr-en', answer: 'type', filter: 
 export async function practiceScreen(): Promise<void> {
   if (selected.size) return runSelected();
   if (location.hash.includes('quick')) return runQuick();
+  if (location.hash.includes('pack')) return runPack();
   return setupScreen();
 }
 
 /* ---------- setup (board 13) ---------- */
 
 async function setupScreen(): Promise<void> {
-  const [words, cards, mistakes, packs] = await Promise.all([all<Word>('words'), all<SrsCard>('srs'), all<Mistake>('mistakes'), loadPacks()]);
+  const [words, cards, mistakes, packs, attempts] = await Promise.all([all<Word>('words'), all<SrsCard>('srs'), all<Mistake>('mistakes'), loadPacks(), all<Attempt>('attempts')]);
+  const index = itemIndex(packs);
+  const levelled = [...index.values()].filter((it) => rankOf(it) !== undefined);
+  const open = levelState(attempts, index).unlocked;
   const card = new Map(cards.map((c) => [c.id, c]));
   const writing = packs.flatMap((p) => p.writing);
   const body = h('div', { class: 'stack' });
-  const startBtn = h('button', { class: 'btn' }, icon('play', 18), 'Start');
+  const startBtn = h('button', { class: 'btn' }, 'Start');
   const note = h('p', { class: 'small muted center', 'aria-live': 'polite' });
 
   const group = (label: string, box: HTMLElement) => h('div', { class: 'field-group' }, h('p', { class: 'cap' }, label), box);
   const choice = <T extends string | number>(kind: 'seg' | 'chips', label: string, opts: [T, string][], get: () => T, set: (v: T) => void) => {
-    const box = h('div', { class: kind, role: 'group', 'aria-label': label });
-    const paint = () => box.replaceChildren(...opts.map(([v, t]) => h('button', { class: `${kind === 'chips' ? 'chip' : ''}${get() === v ? ' on' : ''}`.trim(), 'aria-pressed': String(get() === v), onclick: () => { set(v); paint(); refresh(); } }, t)));
+    const box = h('div', { class: 'row wrap', style: 'gap:8px', role: 'group', 'aria-label': label });
+    const paint = () => box.replaceChildren(...opts.map(([v, t]) => h('button', { class: `chip${get() === v ? ' on' : ''}`, 'data-kind': kind, 'aria-pressed': String(get() === v), onclick: () => { set(v); paint(); refresh(); } }, t)));
     paint();
     return group(label, box);
   };
@@ -47,11 +54,13 @@ async function setupScreen(): Promise<void> {
     if (prefs.mode === 'writing') {
       note.textContent = writing.length ? `${writing.length} writing task${writing.length > 1 ? 's' : ''} · no score, just your text` : 'No writing tasks yet. Add some in Settings › Content generation.';
       startBtn.disabled = !writing.length;
+      startBtn.replaceChildren('Start writing');
       return;
     }
     const n = available().length;
     const choicesOk = words.length >= 4;
     startBtn.disabled = !n || (prefs.answer === 'choices' && !choicesOk);
+    startBtn.replaceChildren(`Start · ${Math.min(n || prefs.count, prefs.count)} questions`);
     note.textContent = !n
       ? prefs.filter === 'weak' ? 'No weak words yet: practise some first, or pick All.' : prefs.filter === 'mine' ? 'No words of your own yet. Add them in Words.' : 'Add some words first.'
       : prefs.answer === 'choices' && !choicesOk ? 'Choices need at least 4 words.'
@@ -59,17 +68,21 @@ async function setupScreen(): Promise<void> {
   };
 
   const tile = (mode: Prefs['mode'], ic: string, title: string, sub: string) =>
-    h('button', { class: `glass-tile pick${prefs.mode === mode ? ' on' : ''}`, 'aria-pressed': String(prefs.mode === mode), onclick: () => { prefs.mode = mode; draw(); } },
-      h('span', { class: `tile-icon ${mode === 'translate' ? 'teal' : 'amber'}` }, icon(ic, 20)), h('b', {}, title), h('span', { class: 'small muted' }, sub));
+    h('button', { class: `glass-tile pick${prefs.mode === mode ? ' on' : ''}`, style: 'flex:1;flex-direction:column;align-items:flex-start;gap:6px;padding:11px 10px;border-radius:16px;min-width:0', 'aria-pressed': String(prefs.mode === mode), onclick: () => { prefs.mode = mode; draw(); } },
+      h('span', { class: `tile-icon ${mode === 'translate' ? 'teal' : 'amber'}`, style: 'width:32px;height:32px;border-radius:10px' }, icon(ic, 18)), h('b', { style: 'font-size:14px' }, title), h('span', { class: 'small muted', style: 'font-size:12px' }, sub));
+  const quickTile = () =>
+    h('a', { class: 'glass-tile pick', style: 'flex:1;flex-direction:column;align-items:flex-start;gap:6px;padding:11px 10px;border-radius:16px;min-width:0', href: '#/practice?quick' },
+      h('span', { class: 'tile-icon', style: 'width:32px;height:32px;border-radius:10px;background:rgba(217,130,91,.16);color:#D9825B' }, icon('check', 18)), h('b', { style: 'font-size:14px' }, 'Quick drill'), h('span', { class: 'small muted', style: 'font-size:12px' }, 'Mistakes and due words'));
 
   const draw = () => {
     body.replaceChildren(
-      h('div', { class: 'tiles' }, tile('translate', 'practice', 'Translate', 'Quick drill'), tile('writing', 'pen', 'Writing', 'Any day')),
+      h('div', { class: 'row', style: 'gap:8px;align-items:stretch' }, tile('translate', 'practice', 'Translate', 'Your words, both ways'), quickTile(), tile('writing', 'pen', 'Writing', 'Any day')),
       ...(prefs.mode === 'translate' ? [
-        choice<Direction>('seg', 'Direction', [['en-fr', 'EN → FR'], ['fr-en', 'FR → EN'], ['mix', 'Mix']], () => prefs.dir, (v) => (prefs.dir = v)),
-        choice<Answer>('seg', 'Answer', [['choices', 'Choices'], ['type', 'Type or speak']], () => prefs.answer, (v) => (prefs.answer = v)),
-        choice<Filter>('chips', 'Words', [['all', 'All'], ['weak', 'Weak'], ['recent', 'Recent'], ['mine', 'Mine']], () => prefs.filter, (v) => (prefs.filter = v)),
-        choice<number>('chips', 'Questions', [[5, '5'], [10, '10'], [20, '20'], [50, '50']], () => prefs.count, (v) => (prefs.count = v)),
+        h('div', { class: 'paper stack', style: 'gap:14px' },
+          choice<Direction>('seg', 'Direction', [['en-fr', 'EN → FR'], ['fr-en', 'FR → EN'], ['mix', 'Mix']], () => prefs.dir, (v) => (prefs.dir = v)),
+          choice<Answer>('seg', 'Answer', [['choices', 'Choices'], ['type', 'Type or speak']], () => prefs.answer, (v) => (prefs.answer = v)),
+          choice<Filter>('chips', 'Words', [['all', 'All'], ['weak', 'Weak'], ['recent', 'Recent'], ['mine', 'Mine']], () => prefs.filter, (v) => (prefs.filter = v)),
+          choice<number>('chips', 'Questions', [[5, '5'], [10, '10'], [20, '20'], [50, '50']], () => prefs.count, (v) => (prefs.count = v))),
       ] : [
         h('p', { class: 'small muted' }, 'A writing task from your packs and from Content generation. Your draft stays on this device until you finish.'),
       ]),
@@ -86,9 +99,10 @@ async function setupScreen(): Promise<void> {
   };
 
   mount(h('main', { class: 'screen' },
-    h('header', { class: 'head' }, h('h1', { class: 't1' }, 'Practice')),
+    h('div', { class: 'row between' }, h('h1', { class: 't1' }, 'Practice'), h('span', { class: 'small muted' }, 'Any day, no pressure')),
     body,
     h('a', { class: 'quick-link', href: '#/practice?quick' }, icon('check', 16), h('span', { class: 'grow' }, 'Quick round: your mistakes and due words'), h('span', { class: 'chev', 'aria-hidden': 'true' }, '›')),
+    levelled.length ? h('a', { class: 'quick-link', href: '#/practice?pack', 'data-testid': 'pack-link' }, icon('check', 16), h('span', { class: 'grow' }, `Pack questions: ${levelled.filter((it) => eligible(it, open)).length} open, up to ${LEVELS[open]}`), h('span', { class: 'chev', 'aria-hidden': 'true' }, '›')) : null,
     h('div', { class: 'bottom tabbed' }, note, startBtn)),
     tabbar());
 }
@@ -119,6 +133,17 @@ async function runQuick(): Promise<void> {
   runRound(items, 'Quick round', () => go('#/practice?quick'));
 }
 
+/** Questions from imported packs at the open level: C1 first, harder ones as accuracy rises. */
+async function runPack(): Promise<void> {
+  const [packs, attempts] = await Promise.all([loadPacks(), all<Attempt>('attempts')]);
+  const index = itemIndex(packs);
+  const { unlocked, lastSeen } = levelState(attempts, index);
+  const pool = [...index.values()].filter((it) => rankOf(it) !== undefined && eligible(it, unlocked));
+  const items = spreadKinds(pickByLevel(pool, unlocked, 10, lastSeen));
+  if (!items.length) { toast('No pack questions yet. Import a pack in Settings.'); return go('#/practice'); }
+  runRound(items, `Pack · up to ${LEVELS[unlocked]}`, () => go('#/practice?pack'));
+}
+
 function runRound(items: Item[], label: string, again: () => void): void {
   let i = 0, right = 0, xp = 0, coins = 0;
   const area = h('div', { class: 'stack grow' });
@@ -131,12 +156,12 @@ function runRound(items: Item[], label: string, again: () => void): void {
     bar.style.width = `${Math.round((i / items.length) * 100)}%`;
     if (i >= items.length) {
       syncSoon(); sound.done();
-      area.replaceChildren(h('div', { class: 'intro stack' }, h('h1', {}, 'Practice done'), h('p', { class: 'muted' }, `${right}/${items.length} right · +${xp} XP · +${coins} coins`)),
-        h('div', { class: 'bottom' }, h('button', { class: 'btn', onclick: again }, 'Another round'), h('button', { class: 'btn ghost', onclick: () => go('#/') }, 'Back to Today')));
+      void scorePage({ title: 'Practice done', correct: right, total: items.length, xp, coins, words: items.filter((x) => x.id.startsWith('word:')).length },
+        () => go('#/'), [h('button', { class: 'btn ghost', onclick: again }, 'Another round')]).then((page) => area.replaceChildren(page));
       return;
     }
     renderItem(items[i], area, async (o) => {
-      await recordAnswer(items[i], o.correct, o.how, o.given, false);
+      await recordAnswer(items[i], o.correct, o.how, o.given, false, o.overridden);
       if (o.correct) { right++; const r = await practiceReward(); xp += r.xp; coins += r.coins; }
     }, () => { i++; show(); });
   };

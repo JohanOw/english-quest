@@ -76,11 +76,11 @@ function srsTarget(itemId: string, packs: Pack[]): { id: string; ref: SrsCard['r
 
 export interface AnswerResult { xp: number; coins: number }
 
-export async function recordAnswer(item: Item, correct: boolean, how: AnswerHow, given: string, reward = true): Promise<AnswerResult> {
+export async function recordAnswer(item: Item, correct: boolean, how: AnswerHow, given: string, reward = true, overridden = false): Promise<AnswerResult> {
   const now = Date.now();
   const today = dayKey(now);
   const attempts = await all<Attempt>('attempts');
-  await put<Attempt>('attempts', { id: `${now}-${Math.random().toString(36).slice(2, 7)}`, itemId: item.id, kind: item.kind, correct, how: how === 'self' ? 'self' : 'auto', at: now });
+  await put<Attempt>('attempts', { id: `${now}-${Math.random().toString(36).slice(2, 7)}`, itemId: item.id, kind: item.kind, correct, how: how === 'self' ? 'self' : 'auto', ...(overridden ? { overridden: true } : {}), at: now });
 
   // Mistakes notebook: a miss opens it, two later successes close it.
   const m = await get<Mistake>('mistakes', item.id);
@@ -128,7 +128,7 @@ export async function todaySession(): Promise<SessionState> {
   if (cur && cur.date === today) return cur;
   const packs = await loadPacks();
   await ensureStarterWords(packs);
-  const steps = planToday({ packs, profile: await getProfile(), settings: await getSettings(), mistakes: await all('mistakes'), srs: await all('srs'), words: await all('words'), now: Date.now() });
+  const steps = planToday({ packs, profile: await getProfile(), settings: await getSettings(), mistakes: await all('mistakes'), srs: await all('srs'), words: await all('words'), attempts: await all('attempts'), now: Date.now() });
   const s: SessionState = { id: 'today', date: today, steps, step: 0, question: 0, xp: 0, coins: 0, correct: 0, total: 0, startedAt: Date.now(), done: false };
   await saveSession(s);
   return s;

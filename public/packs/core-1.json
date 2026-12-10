@@ -59,6 +59,7 @@
      "answers": [
       "hand"
      ],
+     "corrected": "It took me a month to get the hang of driving on the left.",
      "explain": "The expression is \"get the hang of\", with hang.",
      "tier": 1
     },
@@ -132,6 +133,7 @@
      "answers": [
       "in"
      ],
+     "corrected": "We need to be on the same page before the client meeting.",
      "explain": "We say \"on the same page\".",
      "tier": 1
     },
@@ -204,6 +206,7 @@
      "answers": [
       "high"
      ],
+     "corrected": "Learning to code was a steep learning curve for me.",
      "explain": "We usually say \"a steep learning curve\".",
      "tier": 1
     },
@@ -275,6 +278,7 @@
      "answers": [
       "on"
      ],
+     "corrected": "Can you keep me in the loop about the project?",
      "explain": "The expression is \"keep someone in the loop\".",
      "tier": 1
     },
@@ -347,6 +351,7 @@
      "answers": [
       "have"
      ],
+     "corrected": "I finished the report yesterday.",
      "explain": "With yesterday, use the past simple: I finished the report yesterday.",
      "tier": 2
     },
@@ -413,6 +418,7 @@
      "answers": [
       "informations"
      ],
+     "corrected": "Thanks for all the information you sent.",
      "explain": "Information has no plural: all the information.",
      "tier": 1
     },
@@ -507,6 +513,7 @@
      "answers": [
       "did"
      ],
+     "corrected": "I made a lot of mistakes in my first report.",
      "explain": "We say \"make a mistake\": I made a lot of mistakes.",
      "tier": 2
     },
@@ -568,6 +575,7 @@
      "answers": [
       "does"
      ],
+     "corrected": "Do you know what time the train leaves?",
      "explain": "Indirect question: Do you know what time the train leaves?",
      "tier": 2
     },
@@ -1005,6 +1013,7 @@
      "answers": [
       "library"
      ],
+     "corrected": "I bought this novel at the bookshop near my office.",
      "explain": "You borrow books from a library. You buy them in a bookshop.",
      "tier": 1
     },
@@ -1057,6 +1066,7 @@
      "answers": [
       "sensible"
      ],
+     "corrected": "My skin is very sensitive to the sun.",
      "explain": "Sensible (FR) = sensitive: my skin is very sensitive to the sun.",
      "tier": 1
     },
@@ -1124,6 +1134,7 @@
    "answers": [
     "am"
    ],
+   "corrected": "I agree with you.",
    "explain": "\"Agree\" is a verb: I agree with you.",
    "tier": 1
   },
@@ -1142,6 +1153,7 @@
    "answers": [
     "me"
    ],
+   "corrected": "She explained the problem to me.",
    "explain": "Explain something to someone: she explained the problem to me.",
    "tier": 1
   },
@@ -1160,6 +1172,7 @@
    "answers": [
     "of"
    ],
+   "corrected": "It depends on the weather.",
    "explain": "Depend on: it depends on the weather.",
    "tier": 1
   },
@@ -1177,6 +1190,7 @@
    "answers": [
     "have"
    ],
+   "corrected": "I am 30 years old.",
    "explain": "For age, use \"be\": I am 30.",
    "tier": 1
   },
@@ -1210,6 +1224,7 @@
    "answers": [
     "with"
    ],
+   "corrected": "He is married to a doctor.",
    "explain": "Married to someone.",
    "tier": 1
   },
@@ -1239,6 +1254,7 @@
    "answers": [
     "borrow"
    ],
+   "corrected": "Can you lend me your pen?",
    "explain": "Lend = prêter, borrow = emprunter: can you lend me your pen?",
    "tier": 1
   },
@@ -1272,6 +1288,7 @@
    "answers": [
     "went"
    ],
+   "corrected": "I didn't go to the meeting.",
    "explain": "After didn't, use the base verb: I didn't go.",
    "tier": 1
   },
@@ -1304,6 +1321,7 @@
    "answers": [
     "about"
    ],
+   "corrected": "We discussed the budget.",
    "explain": "Discuss something, with no \"about\": we discussed the budget.",
    "tier": 1
   },
@@ -1333,6 +1351,7 @@
    "answers": [
     "is"
    ],
+   "corrected": "The people are very friendly here.",
    "explain": "People is plural: the people are very friendly.",
    "tier": 1
   },
@@ -1365,6 +1384,7 @@
    "answers": [
     "work"
    ],
+   "corrected": "I'm used to working late.",
    "explain": "Be used to + -ing: I'm used to working late.",
    "tier": 2
   }

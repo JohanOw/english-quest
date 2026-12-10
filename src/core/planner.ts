@@ -1,6 +1,7 @@
 // Builds today's programme. Pure function: same inputs, same plan (tested).
-import type { Item, Mistake, Pack, PlannedStep, Profile, Settings, SrsCard, Word } from './types';
+import type { Attempt, Item, Mistake, Pack, PlannedStep, Profile, Settings, SrsCard, Word } from './types';
 import { isDue } from './srs';
+import { eligible, levelState, pickByLevel, rankOf } from './levels';
 
 export interface PlanInput {
   packs: Pack[];
@@ -9,21 +10,41 @@ export interface PlanInput {
   mistakes: Mistake[];
   srs: SrsCard[];
   words: Word[];
+  /** Answer history, used to open harder levels of imported content. Optional: without it only C1 is open. */
+  attempts?: Attempt[];
   now: number;
 }
 
 const WARMUP_SIZE = 4;
 const WORDS_SIZE = 6;
 const MAX_MISTAKES_IN_WARMUP = 2;
+const DRILL_SIZE = 5;
+const MIN_QUESTIONS = 3;
 
-/** All items by id, across packs. Word items are virtual: word:<id>:rec / word:<id>:prod. */
+/** All items by id, across packs. Word items are virtual: word:<id>:rec / word:<id>:prod. A linked tip is resolved into `tip`. */
 export function itemIndex(packs: Pack[]): Map<string, Item> {
   const m = new Map<string, Item>();
+  const tips = new Map(packs.flatMap((p) => p.tips ?? []).map((t) => [t.id, t.tip]));
+  const add = (it: Item) => { const tip = it.tipId ? tips.get(it.tipId) : undefined; m.set(it.id, tip ? { ...it, tip } : it); };
   for (const p of packs) {
-    for (const g of [...p.expressions, ...p.grammar, ...p.passages, ...p.fauxAmis]) for (const it of g.items) m.set(it.id, it);
-    for (const it of p.warmups) m.set(it.id, it);
+    for (const g of [...p.expressions, ...p.grammar, ...p.passages, ...p.fauxAmis]) for (const it of g.items) add(it);
+    for (const it of [...p.warmups, ...(p.drills ?? [])]) add(it);
   }
   return m;
+}
+
+/**
+ * The questions of a container (passage) that may be played at the open level, in their original order.
+ * A container is never shorter than MIN_QUESTIONS: the lowest remaining non-trap items fill it up.
+ */
+export function levelItems(items: Item[], unlocked: number): Item[] {
+  const ok = new Set(items.filter((it) => eligible(it, unlocked)));
+  const need = Math.min(MIN_QUESTIONS, items.length) - ok.size;
+  if (need > 0) {
+    const fill = items.filter((it) => !ok.has(it) && !it.trap).sort((a, b) => (rankOf(a) ?? 0) - (rankOf(b) ?? 0)).slice(0, need);
+    for (const it of fill) ok.add(it);
+  }
+  return items.filter((it) => ok.has(it));
 }
 
 /** Picks the first not-yet-seen entry; when all are seen, starts the cycle again. */
@@ -53,6 +74,7 @@ export function planToday(input: PlanInput): PlannedStep[] {
   const all = <K extends 'expressions' | 'grammar' | 'passages' | 'fauxAmis' | 'writing' | 'warmups'>(k: K): Pack[K][number][] => packs.flatMap((p) => p[k] as Pack[K][number][]);
   const steps: PlannedStep[] = [];
   const day = profile.programmeCount; // 0 for the first programme
+  const lv = levelState(input.attempts ?? [], index);
 
   // 1. Warm-up: open mistakes first (another item of the same group when possible), then seeded errors.
   const groupOf = new Map<string, string[]>();
@@ -87,12 +109,19 @@ export function planToday(input: PlanInput): PlannedStep[] {
 
   // 4. Reading or listening, alternating by day; falls back to the other type.
   const want = day % 2 === 0 ? 'reading' : 'listening';
-  const ps = nextOf(all('passages'), profile.seen.passages, (p) => p.type === want) ?? nextOf(all('passages'), profile.seen.passages);
-  if (ps) steps.push({ kind: 'input', title: ps.title, ref: ps.id, itemIds: ps.items.map((it) => it.id) });
+  // Imported passages mix levels: only the questions at the open level are played.
+  const playable = (p: { items: Item[] }) => levelItems(p.items, lv.unlocked).length >= Math.min(MIN_QUESTIONS, p.items.length);
+  const ps = nextOf(all('passages'), profile.seen.passages, (p) => p.type === want && playable(p)) ?? nextOf(all('passages'), profile.seen.passages, playable) ?? nextOf(all('passages'), profile.seen.passages);
+  if (ps) steps.push({ kind: 'input', title: ps.title, ref: ps.id, itemIds: levelItems(ps.items, lv.unlocked).map((it) => it.id) });
 
   // 5. Faux ami.
   const fa = nextOf(all('fauxAmis'), profile.seen.faux);
   if (fa) steps.push({ kind: 'faux', title: `${fa.en} ≠ ${fa.fr}`, ref: fa.id, itemIds: fa.items.map((it) => it.id) });
+
+  // 5b. Level drill: loose items of imported packs, level mix driven by recent accuracy.
+  const drills = packs.flatMap((p) => p.drills ?? []).map((it) => index.get(it.id) ?? it).filter((it) => eligible(it, lv.unlocked));
+  const drillIds = spreadKinds(pickByLevel(drills, lv.unlocked, DRILL_SIZE, lv.lastSeen)).map((it) => it.id);
+  if (drillIds.length) steps.push({ kind: 'drill', title: 'Level drill', itemIds: drillIds });
 
   // 6. Words: due cards first (production when recognition is solid), then new words.
   const cards = new Map(srs.map((c) => [c.id, c]));

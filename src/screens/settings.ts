@@ -7,6 +7,8 @@ import { connect, disconnect, getSyncConfig, pullAndRestore, pushNow } from '../
 import { kvGet } from '../db/idb';
 import { go } from '../router';
 import { applyTheme } from '../ui/theme';
+import { importPack, importedPacks, itemCount, PackError } from '../core/packs';
+import { syncSoon } from '../app/autosync';
 
 const when = (t?: number | null) => (t ? new Date(t).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' }) : 'never');
 
@@ -20,7 +22,7 @@ async function confirmRestore(b: Backup, from: string): Promise<boolean> {
 }
 
 export async function settingsScreen(): Promise<void> {
-  const [st, sync, lastBackup, undo] = await Promise.all([getSettings(), getSyncConfig(), kvGet<number>('lastBackup'), kvGet<Backup | null>('undoRestore')]);
+  const [st, sync, lastBackup, undo, packRows] = await Promise.all([getSettings(), getSyncConfig(), kvGet<number>('lastBackup'), kvGet<Backup | null>('undoRestore'), importedPacks()]);
   const themeSeg = h('div', { class: 'seg', role: 'group', 'aria-label': 'Theme' });
   const drawTheme = () => { themeSeg.replaceChildren(...(['system', 'light', 'dark'] as const).map((t) => h('button', { class: (st.theme ?? 'system') === t ? 'on' : '', 'aria-pressed': String((st.theme ?? 'system') === t), onclick: () => { void save({ theme: t }); applyTheme(t); drawTheme(); } }, t === 'system' ? 'Automatic' : t === 'light' ? 'Light' : 'Dark'))); };
   drawTheme();
@@ -76,6 +78,18 @@ export async function settingsScreen(): Promise<void> {
     } catch (e) { toast(e instanceof BackupError ? e.message : 'This file could not be read.', 4500); }
   } });
 
+  /* Question packs */
+  const packInput = h('input', { type: 'file', accept: 'application/json,.json', hidden: true, 'aria-label': 'Question pack file', onchange: async () => {
+    const f = packInput.files?.[0]; packInput.value = '';
+    if (!f) return;
+    try {
+      const r = await importPack(await f.text());
+      forgetPacks(); syncSoon();
+      toast(`${r.title}: ${r.items} questions, ${r.wordsAdded} new words${r.replaced ? ' (updated, nothing duplicated)' : ''}${r.dropped.length ? `, ${r.dropped.length} skipped` : ''}`, 5000);
+      void settingsScreen();
+    } catch (e) { toast(e instanceof PackError ? e.message : 'This file could not be read.', 4500); }
+  } });
+
   mount(h('main', { class: 'screen' },
     h('div', { class: 'row' }, h('button', { class: 'icon-btn', 'aria-label': 'Back', onclick: () => go('#/') }, '‹'), h('h1', {}, 'Settings')),
     h('section', { class: 'card stack' }, h('h2', {}, 'Appearance'), themeSeg),
@@ -85,6 +99,10 @@ export async function settingsScreen(): Promise<void> {
       h('button', { class: 'btn small', onclick: async () => { const r = await exportToFile(); if (r !== 'cancelled') toast('Backup saved'); void settingsScreen(); } }, 'Save a backup file'),
       h('button', { class: 'btn small ghost', onclick: () => fileInput.click() }, 'Restore from a file'), fileInput,
       undo ? h('button', { class: 'btn small ghost', onclick: async () => { if (await undoRestore()) { forgetPacks(); toast('Previous data is back'); } void settingsScreen(); } }, 'Undo the last restore') : null),
+    h('section', { class: 'card stack' }, h('h2', {}, 'Question packs'),
+      h('p', { class: 'small muted' }, 'Add a pack file from your Files. Importing the same pack again updates it and never duplicates anything. Packs are included in your backup.'),
+      ...packRows.map((r) => h('p', { class: 'small', 'data-pack': r.id }, h('b', {}, r.data!.title), ` · ${itemCount(r.data!)} questions · ${r.data!.words.length} words`)),
+      h('button', { class: 'btn small', onclick: () => packInput.click() }, 'Import a pack file'), packInput),
     h('section', { class: 'card stack' }, h('h2', {}, 'Where your data lives'),
       h('p', { class: 'small' }, 'Your progress is stored in this browser on this device. It does not move to another device by itself.'),
       h('p', { class: 'small muted' }, 'To use a second device or a new phone: turn on GitHub sync, or save a backup file and restore it there. Clearing the browser’s website data deletes it, so keep sync or a recent backup.')),

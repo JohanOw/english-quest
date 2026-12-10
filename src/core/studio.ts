@@ -23,10 +23,10 @@ const LEARNER = (lvl: number) => `Learner: French speaker, adult, works in IT/OT
 const ITEM_SHAPE = `Each exercise is one of these shapes (use only these keys):
 {"kind":"mcq","prompt":"sentence with ___","options":["a","b","c"],"answers":["the correct option"],"explain":"one short, kind line"}
 {"kind":"gap","prompt":"sentence with ___","answers":["word","accepted variant"],"explain":"..."}
-{"kind":"tapError","prompt":"Tap the wrong word.","words":["She","have","two","kids."],"answers":["have"],"explain":"..."}
+{"kind":"tapError","prompt":"Tap the wrong word.","words":["She","have","two","kids."],"answers":["have"],"corrected":"She has two kids.","explain":"..."}
 {"kind":"translate","prompt":"Translate into English.","context":"phrase en français","answers":["main natural answer","other correct answer"],"explain":"..."}
 {"kind":"rewrite","prompt":"Rewrite using ...","context":"original sentence","answers":["correct rewrite","variant"],"explain":"..."}
-Rules: answers must list every correct answer and nothing that is wrong. For mcq, answers[0] must be one of the options, exactly. For tapError, answers[0] must be one of the words, exactly. Never trick questions. "explain" is neutral and constructive.`;
+Rules: answers must list every correct answer and nothing that is wrong. For mcq, answers[0] must be one of the options, exactly. For tapError, answers[0] must be one of the words, exactly, and "corrected" is the whole sentence with the error fixed. Never trick questions. "explain" is neutral and constructive.`;
 
 const REPLY_RULE = 'Reply with one JSON object only, no text before or after, no comments.';
 
@@ -104,6 +104,7 @@ export function parseStudioReply(reply: string, stamp = Date.now()): StudioParse
       if (words.length < 3) return why('sentence too short');
       if (!words.includes(answers[0])) return why('the wrong word is not in the sentence');
       it.words = words; it.answers = [answers[0]];
+      const corrected = str(r.corrected); if (corrected) it.corrected = corrected;
     }
     if ((kind === 'gap' || kind === 'listenGap') && !prompt.includes('___')) return why('the sentence has no ___ gap');
     if ((kind === 'translate' || kind === 'rewrite') && !it.context) return why('missing the sentence to translate or rewrite');

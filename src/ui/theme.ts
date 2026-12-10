@@ -1,5 +1,5 @@
 /* Colour theme: 'system' follows the phone, 'light'/'dark' force it. The CSS reads html[data-theme]. */
-const BAR = { light: '#f6f3fa', dark: '#252333' };
+const BAR = { light: '#F5EFE6', dark: '#1B1925' };
 const media = typeof matchMedia === 'function' ? matchMedia('(prefers-color-scheme: dark)') : null;
 let current: 'system' | 'light' | 'dark' = 'system';
 
@@ -16,3 +16,9 @@ export function applyTheme(theme: 'system' | 'light' | 'dark' = 'system'): void 
   syncBar();
 }
 media?.addEventListener?.('change', syncBar);
+
+/** True when the Evening (dark) look is active, from the saved choice or the phone setting. */
+export function isDark(): boolean {
+  const t = document.documentElement.dataset.theme;
+  return t === 'dark' || (t !== 'light' && !!media?.matches);
+}

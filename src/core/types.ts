@@ -26,6 +26,31 @@ export interface Item {
   mode?: 'check' | 'self';
   tier?: 1 | 2 | 3;
   topic?: Topic;
+  /** CEFR-style level of an imported item. Drives the level mix (see core/levels.ts). Absent on older content. */
+  level?: Level;
+  /** One neutral sentence about what makes this item tricky. Shown after the answer. Items with a trap wait for good accuracy. */
+  trap?: string;
+  /** Link to a tip in a pack's `tips`. */
+  tipId?: string;
+  /** Tip text resolved from `tipId` when the item is indexed. Never stored in a pack. */
+  tip?: string;
+  /** tapError: the full corrected sentence. The feedback card shows it with the changed words highlighted. */
+  corrected?: string;
+  /** A short nudge that can be revealed before answering. Falls back to the linked tip. */
+  hint?: string;
+  /** Strict checking: only the listed answers pass, no spelling tolerance, no self-assessment fallback. */
+  strict?: boolean;
+}
+
+export type Level = 'C1' | 'C2' | 'C2+' | 'C2++';
+
+/** A short study tip. `practiceId` is the item that trains it. */
+export interface Tip {
+  id: string;
+  skill?: string;
+  questionType?: string;
+  tip: string;
+  practiceId?: string;
 }
 
 export type ItemKind =
@@ -87,6 +112,8 @@ export interface StarterWord {
   meaning: string;
   example: string;
   topic: Topic;
+  /** Set on words that come from an imported pack. */
+  source?: 'own' | 'book' | 'starter';
 }
 
 export interface Pack {
@@ -100,6 +127,9 @@ export interface Pack {
   writing: WritingPrompt[];
   warmups: Item[];
   words: StarterWord[];
+  /** Loose practice items (no container). Used by the level drill and by Practice. */
+  drills?: Item[];
+  tips?: Tip[];
 }
 
 /* ---------------- User data (IndexedDB, backup, sync) ---------------- */
@@ -150,10 +180,12 @@ export interface Attempt {
   correct: boolean;
   /** 'auto' = checked by the app, 'self' = self-assessed. */
   how: 'auto' | 'self';
+  /** The learner pressed "I was right" after a miss: counted as correct on their word. */
+  overridden?: boolean;
   at: number;
 }
 
-export type StepKind = 'warmup' | 'expression' | 'grammar' | 'input' | 'faux' | 'words' | 'writing';
+export type StepKind = 'warmup' | 'expression' | 'grammar' | 'input' | 'faux' | 'drill' | 'words' | 'writing';
 
 export interface PlannedStep {
   kind: StepKind;

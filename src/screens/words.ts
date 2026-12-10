@@ -34,25 +34,32 @@ export async function wordsScreen(): Promise<void> {
     list.replaceChildren(...(shown.length ? shown.map((w) => {
       const c = card.get(w.id);
       const box = h('input', { type: 'checkbox', 'aria-label': `Select ${w.term}`, checked: selected.has(w.id), onchange: (e: Event) => { (e.target as HTMLInputElement).checked ? selected.add(w.id) : selected.delete(w.id); paintBtn(); } });
-      return h('div', { class: 'item' }, box,
-        h('button', { class: 'grow', style: 'background:none;border:0;text-align:left;padding:0', onclick: () => void edit(w) },
-          h('div', {}, h('b', {}, w.term), w.enriched ? h('span', { class: 'small muted' }, ' ✦') : null), h('div', { class: 'small muted' }, w.meaning)),
+      return h('div', { class: 'wrow' }, box,
+        h('button', { class: 'grow', style: 'background:none;border:0;text-align:left;padding:0;color:inherit', onclick: () => void edit(w) },
+          h('div', { class: 'wterm' }, w.term, w.enriched ? h('span', { class: 'small muted' }, ' ✦') : null),
+          h('div', { class: 'wmean' }, h('span', { class: 'tag' }, 'FR'), w.meaning),
+          w.example ? h('div', { class: 'wex' }, w.example) : null),
         h('div', { class: 'stack', style: 'gap:4px;align-items:flex-end' }, h('span', { class: 'small muted' }, 'R ', levelBars(c?.rec.level ?? 0)), h('span', { class: 'small muted' }, 'P ', levelBars(c?.prod.level ?? 0))));
     }) : [h('p', { class: 'muted' }, words.length ? 'No word matches.' : 'No words yet. Add the ones you meet this week.')]));
     paintBtn();
   };
   const paintBtn = () => { practiseBtn.textContent = selected.size ? `Practise ${selected.size} selected` : 'Practise due words'; };
 
-  const chips = (['all', 'due', 'learning', 'mastered', 'mine'] as Filter[]).map((f) =>
-    h('button', { class: `chip ${filter === f ? 'teal' : ''}`, style: 'border:0', onclick: () => { filter = f; void wordsScreen(); } }, f[0].toUpperCase() + f.slice(1)));
+  const dueN = words.filter((w) => { const c = card.get(w.id); return !!c && (isDue(c.rec) || (c.rec.level >= 2 && isDue(c.prod))); }).length;
+  const noExample = words.filter((w) => !w.example && !w.enriched).length;
+  const chipLabel = (f: Filter) => (f === 'due' ? `Due ${dueN}` : f[0].toUpperCase() + f.slice(1));
+  const chips = (['all', 'mine', 'due', 'learning', 'mastered'] as Filter[]).map((f) =>
+    h('button', { class: `chip ${filter === f ? 'on' : ''}`, 'aria-pressed': String(filter === f), onclick: () => { filter = f; void wordsScreen(); } }, chipLabel(f)));
 
   mount(h('main', { class: 'screen' },
-    h('div', { class: 'row between' }, h('h1', {}, 'Words'), h('span', { class: 'chip' }, `${words.length}`)),
-    h('input', { class: 'field', type: 'search', placeholder: 'Search', value: query, oninput: (e: Event) => { query = (e.target as HTMLInputElement).value; paint(); } }),
+    h('div', { class: 'row between' }, h('h1', {}, 'My words'), h('span', { class: 'small muted', style: 'font-weight:700' }, `${words.length} words`)),
+    h('input', { class: 'field', type: 'search', placeholder: 'Search', 'aria-label': 'Search words', value: query, oninput: (e: Event) => { query = (e.target as HTMLInputElement).value; paint(); } }),
     h('div', { class: 'chips' }, chips),
-    h('div', { class: 'row' }, h('button', { class: 'btn small grow', onclick: () => void edit() }, '+ Add a word'), h('button', { class: 'btn small ghost grow', onclick: () => void enrich(words) }, '✦ Enrich with Claude')),
+    noExample ? h('button', { class: 'paper row between', style: 'padding:10px 14px;text-align:left;color:inherit', onclick: () => void enrich(words) },
+      h('span', { class: 'small', style: 'font-weight:700' }, `${noExample} word${noExample === 1 ? ' has' : 's have'} no example yet`), h('span', { style: 'color:var(--accent);font-weight:800;font-size:13px' }, 'Enrich ›')) : null,
     h('p', { class: 'small muted' }, 'R = you recognise it, P = you can produce it. Both bars full = mastered.'),
-    list, practiseBtn), tabbar());
+    list, practiseBtn,
+    h('button', { class: 'btn fab', onclick: () => void edit() }, '+ Add a word')), tabbar());
   paint();
 }
 

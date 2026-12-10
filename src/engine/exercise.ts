@@ -4,8 +4,9 @@ import { checkAnswer, normalize, type Verdict } from '../core/check';
 import type { AnswerHow } from '../core/progress';
 import { h } from '../ui/dom';
 import { speak, sound } from '../ui/audio';
+import { fullSentence, OVERRIDE_KINDS, placeholderFor, sentenceText } from '../core/feedback';
 
-export interface Outcome { correct: boolean; how: AnswerHow; given: string }
+export interface Outcome { correct: boolean; how: AnswerHow; given: string; /** Pressed "I was right" after an automatic miss. */ overridden?: boolean }
 
 const NOT_YET = ['Not quite yet', 'Close, here is the form', 'Good try, here is the answer', 'Almost, one more look'];
 const pick = (a: string[], id: string) => a[[...id].reduce((s, c) => s + c.charCodeAt(0), 0) % a.length];
@@ -45,40 +46,79 @@ export function renderItem(it: Item, host: HTMLElement, onAnswer: (o: Outcome) =
   let finished = false;
   const setValue = (v: string) => { value = v; checkBtn.disabled = !v.trim(); };
 
+  const lockBody = () => {
+    body.querySelectorAll('button, input, textarea').forEach((el) => ((el as HTMLButtonElement).disabled = true));
+    body.querySelectorAll('.speak').forEach((el) => ((el as HTMLButtonElement).disabled = false));
+  };
   const finish = async (o: Outcome, card: HTMLElement) => {
     finished = true;
     feedback.replaceChildren(card);
-    body.querySelectorAll('button, input, textarea').forEach((el) => ((el as HTMLButtonElement).disabled = true));
-    body.querySelectorAll('.speak').forEach((el) => ((el as HTMLButtonElement).disabled = false));
+    lockBody();
     await onAnswer(o);
     checkBtn.textContent = 'Continue';
     checkBtn.disabled = false;
     checkBtn.onclick = onContinue;
     checkBtn.focus();
   };
-
-  const explain = it.explain ? h('div', { class: 'fb-why' }, h('span', { class: 'fb-label' }, 'Why'), h('span', {}, it.explain)) : null;
-  /** The full sentence with the answer in place, so the whole correct form is seen and can be heard. */
-  const fullSentence = (answer: string): string | null => {
-    const src = it.kind === 'gap' && it.prompt.includes('___') ? it.prompt : it.context && it.context.includes('___') ? it.context : null;
-    if (src) return src.replace(/_{3,}/, answer);
-    if (it.kind === 'tapError' || it.kind === 'rewrite' || it.kind === 'translate') return answer;
-    return null;
+  /**
+   * A typed answer marked wrong can be contested by the learner, never by the app. The result is therefore
+   * recorded only when they press Continue (as a miss) or "I was right" (as correct, flagged overridden).
+   */
+  const finishContestable = (given: string, card: HTMLElement) => {
+    finished = true;
+    let saved = false;
+    const save = async (o: Outcome) => { if (saved) return; saved = true; await onAnswer(o); };
+    const mine = h('button', { class: 'btn small ghost', onclick: async () => {
+      if (saved) return;
+      mine.disabled = true;
+      sound.good();
+      feedback.replaceChildren(overrideCard());
+      await save({ correct: true, how: 'self', given, overridden: true });
+    } }, 'I was right');
+    card.append(h('div', { class: 'fb-override' }, mine));
+    feedback.replaceChildren(card);
+    lockBody();
+    checkBtn.textContent = 'Continue';
+    checkBtn.disabled = false;
+    checkBtn.onclick = async () => { checkBtn.disabled = true; await save({ correct: false, how: 'auto', given }); onContinue(); };
+    checkBtn.focus();
   };
+
+  const explain = it.explain || it.trap || it.tip
+    ? h('div', { class: 'stack', style: 'gap:6px' },
+        it.explain ? h('div', { class: 'fb-why' }, h('span', { class: 'fb-label' }, 'Why'), h('span', {}, it.explain)) : null,
+        it.trap ? h('div', { class: 'fb-why fb-trap' }, h('span', { class: 'fb-label' }, 'Watch for'), h('span', {}, it.trap)) : null,
+        it.tip ? h('div', { class: 'fb-why fb-tip' }, h('span', { class: 'fb-label' }, 'Tip'), h('span', {}, it.tip)) : null)
+    : null;
+  /** The full correct sentence in context (fixed word highlighted for tapError), so the whole form is seen and can be heard. */
   const sentenceRow = (answer: string) => {
-    const full = fullSentence(answer);
-    return full ? h('div', { class: 'fb-sentence' }, h('span', { class: 'grow' }, full), h('button', { class: 'btn small ghost speak', 'aria-label': 'Listen to the sentence', onclick: () => speak(full) }, '▶')) : null;
+    const parts = fullSentence(it, answer);
+    if (!parts) return null;
+    const text = sentenceText(parts);
+    const spans = parts.flatMap((p, i) => [i ? ' ' : '', p.fixed ? h('mark', { class: 'fix' }, p.t) : p.wrong ? h('mark', { class: 'wrongword' }, p.t) : p.t]);
+    return h('div', { class: 'fb-sentence' }, h('span', { class: 'grow' }, ...spans), h('button', { class: 'btn small ghost speak', 'aria-label': 'Listen to the sentence', onclick: () => speak(text) }, '▶'));
   };
   const goodCard = (extra?: string) => h('div', { class: 'feedback good' }, h('strong', {}, pick(GOOD, it.id + value)), extra ? h('span', {}, extra) : null, sentenceRow(it.answers[0]), explain);
-  const warmCard = (expected: string) => h('div', { class: 'feedback warm' }, h('strong', {}, pick(NOT_YET, it.id)),
+  /** After "I was right": neutral, no praise and no blame. */
+  const overrideCard = () => h('div', { class: 'feedback self' }, h('strong', {}, 'Counted as correct'), h('span', { class: 'small muted' }, 'Noted as your call. Check the form below once.'),
+    h('div', { class: 'fb-pair' }, h('span', { class: 'fb-label' }, 'Accepted'), h('b', {}, it.answers[0])), sentenceRow(it.answers[0]), explain);
+  const warmCard = (expected: string, accepted?: string[]) => h('div', { class: 'feedback warm' }, h('strong', {}, pick(NOT_YET, it.id)),
     value.trim() ? h('div', { class: 'fb-pair' }, h('span', { class: 'fb-label' }, 'You'), h('span', { class: 'fb-given' }, value)) : null,
-    h('div', { class: 'fb-pair' }, h('span', { class: 'fb-label' }, 'Answer'), h('b', {}, expected)),
+    it.kind === 'tapError'
+      ? h('div', { class: 'fb-pair' }, h('span', { class: 'fb-label' }, 'Wrong word'), h('b', {}, expected))
+      : h('div', { class: 'fb-pair' }, h('span', { class: 'fb-label' }, 'Answer'), h('b', {}, expected)),
+    accepted && accepted.length > 1 && (it.kind === 'translate' || it.kind === 'rewrite' || it.kind === 'gap')
+      ? h('div', { class: 'fb-pair' }, h('span', { class: 'fb-label' }, 'Also accepted'), h('span', {}, accepted.slice(1, 5).join(' / '))) : null,
     sentenceRow(expected), explain);
 
   const decide = async (v: Verdict) => {
     if (v.result === 'correct') { sound.good(); return finish({ correct: true, how: 'auto', given: value }, goodCard()); }
     if (v.result === 'typo') { sound.good(); return finish({ correct: true, how: 'typo', given: value }, goodCard(`Accepted. Spelling: ${v.matched}`)); }
-    if (v.result === 'wrong') { sound.soft(); markOptions(v.expected); return finish({ correct: false, how: 'auto', given: value }, warmCard(v.expected)); }
+    if (v.result === 'wrong') {
+      sound.soft(); markOptions(v.expected);
+      if (OVERRIDE_KINDS.includes(it.kind)) return finishContestable(value, warmCard(v.expected, v.accepted));
+      return finish({ correct: false, how: 'auto', given: value }, warmCard(v.expected, v.accepted));
+    }
     // Unsure: show model answers, the learner decides honestly.
     const card = h('div', { class: 'feedback self' },
       h('strong', {}, 'Compare with these answers'),
@@ -106,6 +146,12 @@ export function renderItem(it: Item, host: HTMLElement, onAnswer: (o: Outcome) =
   checkBtn.onclick = () => { if (!finished && value.trim()) void decide(checkAnswer(it, value)); };
 
   body.append(h('p', { class: 'task' }, it.task ?? TASK[it.kind]), promptFor(it));
+  const nudge = it.tip || it.hint;
+  if (nudge && it.kind !== 'writing') {
+    const reveal = h('div', { class: 'fb-why fb-tip tip-open', hidden: true }, h('span', { class: 'fb-label' }, 'Tip'), h('span', {}, nudge));
+    const tipBtn = h('button', { class: 'btn small ghost tip-btn', 'aria-expanded': 'false', onclick: () => { reveal.hidden = false; tipBtn.hidden = true; } }, 'Tip');
+    body.append(tipBtn, reveal);
+  }
 
   switch (it.kind) {
     case 'mcq':
@@ -140,8 +186,8 @@ export function renderItem(it: Item, host: HTMLElement, onAnswer: (o: Outcome) =
       } else if (it.context) body.append(h('p', { class: 'context', 'data-label': contextLabel(it) }, it.context));
       const long = it.kind === 'rewrite' || it.kind === 'translate';
       const field = long
-        ? h('textarea', { class: 'field', rows: 3, placeholder: 'Type your answer', autocapitalize: 'sentences', spellcheck: false, oninput: (e: Event) => setValue((e.target as HTMLTextAreaElement).value) })
-        : h('input', { class: 'field', placeholder: 'Type the missing word', autocapitalize: 'off', autocomplete: 'off', spellcheck: false, oninput: (e: Event) => setValue((e.target as HTMLInputElement).value),
+        ? h('textarea', { class: 'field', rows: 3, placeholder: placeholderFor(it.kind), autocapitalize: 'sentences', spellcheck: false, oninput: (e: Event) => setValue((e.target as HTMLTextAreaElement).value) })
+        : h('input', { class: 'field', placeholder: placeholderFor(it.kind), autocapitalize: 'off', autocomplete: 'off', spellcheck: false, oninput: (e: Event) => setValue((e.target as HTMLInputElement).value),
             onkeydown: (e: Event) => { if ((e as KeyboardEvent).key === 'Enter') checkBtn.click(); } });
       body.append(field);
       if (long) body.append(h('p', { class: 'small muted' }, 'Tip: tap the microphone on your keyboard to say it out loud.'));
