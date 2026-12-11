@@ -32,5 +32,13 @@ route('/studio', studioScreen);
   // Ask the browser not to clear our data under storage pressure (best effort).
   navigator.storage?.persist?.().catch(() => undefined);
   startRouter();
-  if ('serviceWorker' in navigator && import.meta.env.PROD) navigator.serviceWorker.register('./sw.js').catch(() => undefined);
+  if ('serviceWorker' in navigator && import.meta.env.PROD) {
+    // When a new version takes over an already controlled page, reload once so the new files are used.
+    const hadController = !!navigator.serviceWorker.controller;
+    let reloaded = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (hadController && !reloaded) { reloaded = true; location.reload(); }
+    });
+    navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).catch(() => undefined);
+  }
 })();
