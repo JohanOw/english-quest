@@ -13,6 +13,9 @@ import { isDark } from '../ui/theme';
 import { sound } from '../ui/audio';
 
 const W = 354, H = 272, K = 0.655; // board HomeV5 frame, scaled down so the yard (garden, pool) fits in front
+/** The house is drawn ZOOM times the screen width, in a frame you scroll with a finger (Johan: easier to see on an iPhone). */
+const ZOOM = 2.5;
+let lastScroll: [number, number] | undefined; // keeps the view where it was when the screen redraws
 let room: RoomId = 'bedroom';
 let cheeredOn = ''; // day Pip last cheered for the finished programme
 let arranging = false; // arrange mode: drag, turn and store the furniture of the room
@@ -45,7 +48,16 @@ export async function homeScreen(cheer = false): Promise<void> {
     tiers: Object.fromEntries(tiers), pip: pose, pipOn, places: layout, selected: arranging ? selected : undefined });
   let house = draw();
 
-  const wrap = h('div', { class: `house-wrap${arranging ? ' arranging' : ''}`, role: 'img', 'aria-label': `Your house, ${rooms.size} of ${ROOM_IDS.length} rooms open` });
+  const wrap = h('div', { class: `house-wrap${arranging ? ' arranging' : ''}`, style: `width:${ZOOM * 100}%`, role: 'img', 'aria-label': `Your house, ${rooms.size} of ${ROOM_IDS.length} rooms open` });
+  const scroller = h('div', { class: 'house-scroll' }, wrap);
+  scroller.addEventListener('scroll', () => { lastScroll = [scroller.scrollLeft, scroller.scrollTop]; }, { passive: true });
+  /** Glide the view so the current room is in the middle. */
+  const focusRoom = () => {
+    const [cx, cy] = house.centers[room];
+    const left = (cx / W) * wrap.offsetWidth - scroller.clientWidth / 2, top = (cy / H) * wrap.offsetHeight - scroller.clientHeight / 2;
+    if (lastScroll) { scroller.scrollLeft = lastScroll[0]; scroller.scrollTop = lastScroll[1]; scroller.scrollTo({ left, top, behavior: 'smooth' }); }
+    else { scroller.scrollLeft = left; scroller.scrollTop = top; }
+  };
   const art = h('div', { class: 'house-art' });
   art.innerHTML = house.svg;
   wrap.append(art);
@@ -82,14 +94,15 @@ export async function homeScreen(cheer = false): Promise<void> {
   const select = (id: string | undefined) => { selected = id; redraw(); renderPanel(); };
 
   let drag: { id: string; start: [number, number]; from: Place; moved: boolean } | null = null;
+  // in arrange mode the finger moves furniture, so a drag on empty floor scrolls the view by hand
+  let pan: { x: number; y: number; left: number; top: number; at: [number, number]; moved: boolean } | null = null;
   wrap.addEventListener('pointerdown', (e) => {
     if (!arranging) return;
     const [sx, sy] = toHouse(e);
     const id = house.pick(sx, sy, room);
     if (!id) {
-      const r = house.roomAt(sx, sy);
-      if (r && rooms.has(r) && r !== room) { room = r; selected = undefined; void homeScreen(); return; }
-      select(undefined);
+      pan = { x: e.clientX, y: e.clientY, left: scroller.scrollLeft, top: scroller.scrollTop, at: [sx, sy], moved: false };
+      wrap.setPointerCapture(e.pointerId);
       return;
     }
     if (id !== selected) select(id);
@@ -97,6 +110,12 @@ export async function homeScreen(cheer = false): Promise<void> {
     wrap.setPointerCapture(e.pointerId);
   });
   wrap.addEventListener('pointermove', (e) => {
+    if (pan) {
+      const dx = e.clientX - pan.x, dy = e.clientY - pan.y;
+      if (Math.hypot(dx, dy) > 6) pan.moved = true;
+      if (pan.moved) { scroller.scrollLeft = pan.left - dx; scroller.scrollTop = pan.top - dy; }
+      return;
+    }
     if (!drag) return;
     const [fx, fy] = house.floorAt(...toHouse(e));
     const snap = (v: number) => Math.round(v / GRID) * GRID;
@@ -111,7 +130,16 @@ export async function homeScreen(cheer = false): Promise<void> {
     drag.moved = true;
     redraw();
   });
-  const endDrag = () => { if (drag?.moved) save(); drag = null; };
+  const endDrag = () => {
+    if (pan && !pan.moved) { // a tap on empty floor: switch room, or drop the selection
+      const r = house.roomAt(...pan.at);
+      pan = null;
+      if (r && rooms.has(r) && r !== room) { room = r; selected = undefined; void homeScreen(); return; }
+      select(undefined);
+    }
+    pan = null;
+    if (drag?.moved) save(); drag = null;
+  };
   wrap.addEventListener('pointerup', endDrag);
   wrap.addEventListener('pointercancel', endDrag);
 
@@ -235,10 +263,11 @@ export async function homeScreen(cheer = false): Promise<void> {
     h('div', { class: 'row between' }, h('h1', {}, 'My Home'), h('span', { class: 'coin' }, icon('coin', 16), p.coins.toLocaleString('en-GB'))),
     h('div', { class: 'row', style: 'gap:8px;margin-top:-6px' }, h('span', { class: 'cap', style: 'color:var(--terra)' }, 'Your home'), h('span', { class: 'small muted' }, `${rooms.size} of ${ROOM_IDS.length} rooms open`),
       arranging ? null : h('button', { class: 'btn small ghost', style: 'margin-left:auto;min-height:34px;padding:0 14px;font-size:13px', onclick: () => { arranging = true; selected = undefined; void homeScreen(); } }, 'Arrange')),
-    wrap,
+    scroller,
     ...(arranging ? [panel] : [nextCard,
     h('div', { class: 'row between' }, h('span', { class: 'cap' }, `Shop · ${ROOM_INFO[room].name}`), h('span', { class: 'small muted', style: 'font-weight:700' }, 'Tap a room to switch')),
     shopItems.length ? h('div', { class: 'shop' }, shopItems.map(card))
       : h('div', { class: 'paper small muted', style: 'padding:14px;text-align:center' }, `Nothing to buy for the ${ROOM_INFO[room].name} yet.`)])),
     tabbar());
+  focusRoom();
 }

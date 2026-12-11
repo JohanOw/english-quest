@@ -259,6 +259,8 @@ details summary { cursor: pointer; }
 
 /* Home (house) */
 .house-card { padding: 10px; position: relative; }
+.house-scroll { overflow: auto; height: clamp(260px, 52vh, 480px); border-radius: 14px; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+.house-scroll::-webkit-scrollbar { display: none; }
 .house-wrap { position: relative; width: 100%; }
 .house-wrap > svg, .house-art > svg { display: block; width: 100%; height: auto; }
 .house-wrap.arranging { touch-action: none; cursor: grab; }
