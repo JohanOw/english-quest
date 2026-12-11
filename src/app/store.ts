@@ -5,7 +5,8 @@ import { applyAnswer, newCard } from '../core/srs';
 import { sideOf } from '../core/check';
 import { answerReward, dayKey, levelFromXp, stepReward, weekBonusDue, weekKey, ECONOMY, type AnswerHow } from '../core/progress';
 import { itemIndex, planToday } from '../core/planner';
-import { canBuy, itemById, type BuyCheck } from '../core/home';
+import { ROOM_INFO, ROOM_KEY, canBuy, canBuyRoom, homeFromInventory, itemById, type BuyCheck } from '../core/home';
+import type { RoomId } from '../art/houseRender';
 
 export const SHIPPED_PACKS = ['core-1'];
 
@@ -120,20 +121,36 @@ export async function practiceReward(): Promise<AnswerResult> {
 /* ---------- my home ---------- */
 
 export const getHome = async (): Promise<HomeState> => (await kvGet<HomeState>('home')) ?? { id: 'home', stage: 1, placed: [] };
-export const ownedItems = async () => new Set((await all<InventoryLine>('inventory')).map((l) => l.id));
+/** Furniture and rooms the player has (start items and the bedroom are free). */
+export const myHome = async () => homeFromInventory(await all<InventoryLine>('inventory'));
 
-/** Buy one catalog item: coins out (with a ledger line), into the inventory, placed in its room. */
+async function spend(price: number, reason: string, id: string): Promise<void> {
+  const p = await getProfile();
+  const now = Date.now();
+  await saveProfile({ ...p, coins: p.coins - price });
+  await put<LedgerLine>('ledger', { id: `${now}-${Math.random().toString(36).slice(2, 7)}`, at: now, xp: 0, coins: -price, reason });
+  await put<InventoryLine>('inventory', { id, boughtAt: now });
+}
+
+/** Buy one piece of furniture: coins out (with a ledger line), into the inventory, placed in its room. */
 export async function buyItem(id: string): Promise<BuyCheck> {
   const p = await getProfile();
-  const check = canBuy(id, await ownedItems(), p.coins, levelFromXp(p.xp).level);
+  const h = await myHome();
+  const check = canBuy(id, h.items, h.rooms, p.coins);
   const it = itemById(id);
   if (check !== 'ok' || !it) return check;
-  const now = Date.now();
-  await saveProfile({ ...p, coins: p.coins - it.price });
-  await put<LedgerLine>('ledger', { id: `${now}-${Math.random().toString(36).slice(2, 7)}`, at: now, xp: 0, coins: -it.price, reason: `buy ${id}` });
-  await put<InventoryLine>('inventory', { id, boughtAt: now });
+  await spend(it.price, `buy ${id}`, id);
   const home = await getHome();
-  await kvSet('home', { ...home, placed: [...home.placed.filter((x) => x.itemId !== id), { slot: `${it.room}.${it.art}`, itemId: id }] });
+  await kvSet('home', { ...home, placed: [...home.placed.filter((x) => x.itemId !== id), { slot: `${it.room}.${id}`, itemId: id }] });
+  return 'ok';
+}
+
+/** Open a room: needs its level and its price in coins. It starts empty. */
+export async function buyRoom(r: RoomId): Promise<BuyCheck> {
+  const p = await getProfile();
+  const check = canBuyRoom(r, (await myHome()).rooms, p.coins, levelFromXp(p.xp).level);
+  if (check !== 'ok') return check;
+  await spend(ROOM_INFO[r].price, `room ${r}`, ROOM_KEY(r));
   return 'ok';
 }
 

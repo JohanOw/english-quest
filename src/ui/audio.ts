@@ -46,4 +46,6 @@ export const sound = {
   /** Short low soft buzz, not a harsh alarm. */
   soft: () => play([{ f: 130, to: 110, at: 0, dur: 0.18, type: 'sawtooth', vol: 0.05 }]),
   done: () => play(run([523, 659, 784, 1047], 0.09, 0.1)),
+  /** Pip: a tiny two-part meow (rise then fall). */
+  meow: () => play([{ f: 620, to: 900, at: 0, dur: 0.12, type: 'triangle', vol: 0.07 }, { f: 900, to: 560, at: 0.11, dur: 0.2, type: 'triangle', vol: 0.06 }]),
 };

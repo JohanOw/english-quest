@@ -1,16 +1,53 @@
 {
+  "_note": "My Home economy. Rooms: level AND coins (approved by Johan 11/12/2026). Furniture: 60 to 220 coins, so a new piece every 1 or 2 sessions (a full day is about 110 coins). 'start' items are owned from day one.",
   "rooms": {
-    "living": { "name": "living room", "minLevel": 1 },
-    "kitchen": { "name": "kitchen", "minLevel": 1 },
-    "gaming": { "name": "gaming room", "minLevel": 1 },
-    "bedroom": { "name": "bedroom", "minLevel": 1 },
-    "study": { "name": "study", "minLevel": 8 },
-    "garage": { "name": "garage", "minLevel": 12 }
+    "bedroom": { "name": "bedroom", "minLevel": 1, "price": 0 },
+    "kitchen": { "name": "kitchen", "minLevel": 2, "price": 200 },
+    "living": { "name": "living room", "minLevel": 4, "price": 500 },
+    "gaming": { "name": "gaming room", "minLevel": 6, "price": 800 },
+    "study": { "name": "study", "minLevel": 8, "price": 1200 },
+    "garage": { "name": "garage", "minLevel": 12, "price": 2000 }
   },
   "items": [
-    { "id": "armchair", "name": "Armchair", "article": "an armchair", "room": "living", "art": "armchair", "price": 450, "minLevel": 1 },
-    { "id": "lamp", "name": "Floor lamp", "article": "a floor lamp", "room": "living", "art": "lamp", "price": 150, "minLevel": 1 },
-    { "id": "rug", "name": "Sage rug", "article": "a sage rug", "room": "bedroom", "art": "rug", "price": 120, "minLevel": 1 },
-    { "id": "shelf", "name": "Bookcase", "article": "a bookcase", "room": "living", "art": "shelf", "price": 300, "minLevel": 6 }
+    { "id": "bed", "name": "Bed", "article": "a bed", "room": "bedroom", "price": 0, "start": true },
+    { "id": "bedlamp", "name": "Bedside lamp", "article": "a bedside lamp", "room": "bedroom", "price": 0, "start": true },
+    { "id": "rug", "name": "Sage rug", "article": "a sage rug", "room": "bedroom", "price": 90 },
+    { "id": "dresser", "name": "Dresser", "article": "a dresser", "room": "bedroom", "price": 120 },
+
+    { "id": "stools", "name": "Stools", "article": "two stools", "room": "kitchen", "price": 80 },
+    { "id": "pendant", "name": "Pendant lamp", "article": "a pendant lamp", "room": "kitchen", "price": 70 },
+    { "id": "dining", "name": "Table", "article": "a table", "room": "kitchen", "price": 140 },
+    { "id": "fridge", "name": "Fridge", "article": "a fridge", "room": "kitchen", "price": 180 },
+    { "id": "units", "name": "Kitchen units", "article": "kitchen units", "room": "kitchen", "price": 220 },
+
+    { "id": "plant", "name": "Plant", "article": "a plant", "room": "living", "price": 60 },
+    { "id": "frames", "name": "Frames", "article": "two frames", "room": "living", "price": 60 },
+    { "id": "livingrug", "name": "Big rug", "article": "a big rug", "room": "living", "price": 90 },
+    { "id": "lamp", "name": "Floor lamp", "article": "a floor lamp", "room": "living", "price": 100 },
+    { "id": "coffeetable", "name": "Coffee table", "article": "a coffee table", "room": "living", "price": 120 },
+    { "id": "shelf", "name": "Bookcase", "article": "a bookcase", "room": "living", "price": 160 },
+    { "id": "armchair", "name": "Armchair", "article": "an armchair", "room": "living", "price": 180 },
+    { "id": "sofa", "name": "Sofa", "article": "a sofa", "room": "living", "price": 220 },
+
+    { "id": "led", "name": "LED strip", "article": "an LED strip", "room": "gaming", "price": 60 },
+    { "id": "poster", "name": "Poster", "article": "a poster", "room": "gaming", "price": 60 },
+    { "id": "gplant", "name": "Plant", "article": "a plant", "room": "gaming", "price": 60 },
+    { "id": "gamingrug", "name": "Plum rug", "article": "a plum rug", "room": "gaming", "price": 80 },
+    { "id": "beanbag", "name": "Beanbag", "article": "a beanbag", "room": "gaming", "price": 120 },
+    { "id": "gchair", "name": "Gaming chair", "article": "a gaming chair", "room": "gaming", "price": 140 },
+    { "id": "pc", "name": "PC tower", "article": "a PC tower", "room": "gaming", "price": 160 },
+    { "id": "desk", "name": "Desk and screen", "article": "a desk and screen", "room": "gaming", "price": 220 },
+
+    { "id": "splant", "name": "Plant", "article": "a plant", "room": "study", "price": 60 },
+    { "id": "desklamp", "name": "Desk lamp", "article": "a desk lamp", "room": "study", "price": 70 },
+    { "id": "schair", "name": "Chair", "article": "a chair", "room": "study", "price": 90 },
+    { "id": "bookshelf", "name": "Book wall", "article": "a book wall", "room": "study", "price": 180 },
+    { "id": "sdesk", "name": "Writing desk", "article": "a writing desk", "room": "study", "price": 200 },
+
+    { "id": "striplight", "name": "Strip light", "article": "a strip light", "room": "garage", "price": 60 },
+    { "id": "toolbox", "name": "Toolbox", "article": "a toolbox", "room": "garage", "price": 80 },
+    { "id": "bike", "name": "Bike", "article": "a bike", "room": "garage", "price": 120 },
+    { "id": "workbench", "name": "Workbench", "article": "a workbench", "room": "garage", "price": 160 },
+    { "id": "car", "name": "Car", "article": "a car", "room": "garage", "price": 220 }
   ]
 }
