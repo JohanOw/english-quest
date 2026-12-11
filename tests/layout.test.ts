@@ -48,6 +48,11 @@ describe('saved layout', () => {
 });
 
 describe('drawing a layout', () => {
+  it('mirrors the bike drawing when it is turned', () => {
+    const g = (flip: boolean) => drawHouse('day', 354, 272, 0.74, { rooms: ['bedroom', 'garage'], owned: ['bed', 'bike'], pip: 'idle' as never, places: { bike: { dx: 0, dy: 0, flip, stored: false } } }).svg;
+    expect(g(false)).not.toMatch(/scale\(-/);
+    expect(g(true)).toMatch(/scale\(-/);
+  });
   it('draws a moved piece somewhere else and leaves a stored one out', () => {
     const a = draw().svg, b = draw({ bed: { dx: 20, dy: 0, flip: false, stored: false } }).svg;
     expect(b).not.toBe(a);
@@ -67,6 +72,7 @@ describe('drawing a layout', () => {
     expect(hit).not.toBeNull();
     expect(h.pick(hit![0], hit![1], 'bedroom')).toBe('bed');
     expect(draw({ bed: { dx: 0, dy: 0, flip: false, stored: true } }).pick(hit![0], hit![1], 'bedroom')).not.toBe('bed');
-    expect(draw({}, 'bed').svg).toContain('3 2.5');
+    expect(draw({}, 'bed').svg).toContain('data-sel="1"');
+    expect(draw().svg).not.toContain('data-sel');
   });
 });

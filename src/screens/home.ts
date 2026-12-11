@@ -21,6 +21,13 @@ let selected: string | undefined;
 const nightHour = (d = new Date()) => d.getHours() >= 22 || d.getHours() < 7;
 const MEOWS = ['Meow!', 'Mrrp?', 'Purr...', 'Meow meow!'];
 
+/** Opening My Home from the tab bar or a link always starts outside Arrange mode. */
+export function openHome(): Promise<void> {
+  arranging = false;
+  selected = undefined;
+  return homeScreen();
+}
+
 export async function homeScreen(cheer = false): Promise<void> {
   const [p, mine, ledger, layout] = [await getProfile(), await myHome(), await all<LedgerLine>('ledger'), await getLayout()];
   const { level } = levelFromXp(p.xp);

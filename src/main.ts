@@ -8,7 +8,7 @@ import { wordsScreen } from './screens/words';
 import { practiceScreen } from './screens/practice';
 import { progressScreen } from './screens/progress';
 import { settingsScreen } from './screens/settings';
-import { homeScreen } from './screens/home';
+import { openHome } from './screens/home';
 import { getSettings } from './app/store';
 import { configureAudio } from './ui/audio';
 import { installAutoSync } from './app/autosync';
@@ -21,7 +21,7 @@ route('/words', wordsScreen);
 route('/practice', practiceScreen);
 route('/progress', progressScreen);
 route('/settings', settingsScreen);
-route('/home', homeScreen);
+route('/home', openHome);
 route('/studio', studioScreen);
 
 (async () => {

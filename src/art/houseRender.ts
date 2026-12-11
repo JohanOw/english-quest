@@ -63,7 +63,7 @@ function wallGaps(I: Iso, axis: 'x' | 'y', c0: number, a0: number, a1: number, g
 const lockedFloor = (I: Iso, T: Palette, night: boolean, x0: number, y0: number) =>
   I.poly([[x0 + 2, y0 + 2, 0.4], [x0 + 98, y0 + 2, 0.4], [x0 + 98, y0 + 88, 0.4], [x0 + 2, y0 + 88, 0.4]], night ? 'rgba(20,18,28,.45)' : 'rgba(255,251,245,.55)', T.mu, 'stroke-dasharray="4 3" stroke-width="1.1"');
 
-interface Ctx { I: Iso; T: Palette; night: boolean; wood: string; k: number; glows: [number, number, number, number, string?][] }
+interface Ctx { I: Iso; T: Palette; night: boolean; wood: string; k: number; glows: [number, number, number, number, string?][]; flip?: boolean }
 interface Piece { box: Box; draw: (c: Ctx) => void }
 
 /** Every piece of furniture, in drawing order (back to front), with the box used for its ghost and thumbnail. */
@@ -237,14 +237,23 @@ const PIECES: Record<string, Piece> = {
     I.poly([[243, 166.05, 6], [255, 166.05, 6], [255, 166.05, 9], [243, 166.05, 9]], '#F2EBDD', 'none');
     for (const wy of [114, 156]) { I.ell(270.2, wy, 4.5, 5.2, 5.2, '#26232D'); I.ell(270.4, wy, 4.5, 2.1, 2.1, '#A9AEB4'); }
   } },
-  bike: { box: [278, 124, 0, 16, 8, 24], draw: ({ I, k }) => {
+  bike: { box: [278, 124, 0, 16, 8, 24], draw: ({ I, k, flip }) => {
     const [bx, by] = I.p(286, 128, 0);
-    I.raw(`<g transform="translate(${bx.toFixed(1)},${by.toFixed(1)}) scale(${k.toFixed(2)})" fill="none" stroke="#2E2A33" stroke-width="1.6" stroke-linecap="round">`
+    // flat side view: a turned bike is the same drawing mirrored left to right
+    I.raw(`<g transform="translate(${bx.toFixed(1)},${by.toFixed(1)}) scale(${(flip ? -k : k).toFixed(2)},${k.toFixed(2)})" fill="none" stroke="#2E2A33" stroke-width="1.6" stroke-linecap="round">`
       + `<circle cx="-9" cy="-8" r="7"/><circle cx="9" cy="-8" r="7"/><path d="M-9 -8 L-2 -18 L7 -18 L9 -8 M-2 -18 L1 -8 L-9 -8 M7 -18 l1 -4 m-3 0 h5 M-2 -18 l-1 -3 h-3" stroke="${TERRA}"/></g>`);
   } },
   striplight: { box: [230, 134, 60, 40, 2, 3], draw: ({ I, glows }) => { I.line([230, 135, WH - 2], [270, 135, WH - 2], '#F7F2E6', 2.4); glows.push([250, 135, 40, 0.7, '#E8F0FF']); } },
 };
 export const PIECE_IDS = Object.keys(PIECES);
+/** Bright dashed outline around the piece being arranged (readable by day and by night). */
+function selectBox(I: Iso, f: [number, number, number, number], z: number, h: number): void {
+  const [x, y, w, d] = f, st = 'stroke-dasharray="4 3" stroke-width="1.6" data-sel="1"';
+  I.poly([[x, y, z], [x + w, y, z], [x + w, y + d, z], [x, y + d, z]], 'rgba(244,184,96,.16)', BRASS, st);
+  I.poly([[x + w, y, z], [x + w, y + d, z], [x + w, y + d, z + h], [x + w, y, z + h]], 'none', BRASS, st);
+  I.poly([[x, y + d, z], [x + w, y + d, z], [x + w, y + d, z + h], [x, y + d, z + h]], 'none', BRASS, st);
+  I.poly([[x, y, z + h], [x + w, y, z + h], [x + w, y + d, z + h], [x, y + d, z + h]], 'rgba(244,184,96,.10)', BRASS, st);
+}
 export const pieceBox = (id: string): Box | undefined => PIECES[id]?.box;
 
 /** Where Pip sits on a piece (its newest seat). */
@@ -284,7 +293,9 @@ export function drawHouse(t: Theme, w: number, h: number, k: number, o: HouseOpt
       if (pl.stored) return;
       I.tf = isMoved(pl) ? tfOf(PIECES[anchor].box, pl) : undefined;
       const g0 = c.glows.length;
+      c.flip = pl.flip;
       pc.draw(c);
+      c.flip = false;
       if (I.tf) for (const g of c.glows.slice(g0)) [g[0], g[1]] = I.tf(g[0], g[1]);
       if (seat === id) pipHere(SEATS[id], 0.62, o.pip);
       if (id === 'bed' && o.pip === 'sleep') pipHere([36, 152, 15.5], 0.55, 'sleep');
@@ -294,7 +305,7 @@ export function drawHouse(t: Theme, w: number, h: number, k: number, o: HouseOpt
         hits.push({ id, x0: Math.min(...xs), y0: Math.min(...ys), x1: Math.max(...xs), y1: Math.max(...ys) });
       }
       I.tf = undefined;
-      if (o.selected === id) { const f = footprint(pc.box, pl); ghost(I, T, f[0], f[1], z, f[2], f[3], Math.max(ph, 1)); }
+      if (o.selected === id) selectBox(I, footprint(pc.box, pl), z, Math.max(ph, 1));
     } else if (o.next === id) ghost(I, T, x, y, z, pw, pd, Math.max(ph, 1));
   };
   const room = (r: RoomId, ids: string[]) => {
