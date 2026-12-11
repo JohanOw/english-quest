@@ -1,6 +1,6 @@
 import { h, mount, sheet, toast } from '../ui/dom';
 import { getSettings, saveSettings, forgetPacks } from '../app/store';
-import { askConflict } from '../app/autosync';
+import { askConflict, getNewPacks } from '../app/autosync';
 import { configureAudio, speak } from '../ui/audio';
 import { exportToFile, parseBackupText, restoreBackup, summarize, undoRestore, BackupError, type Backup } from '../data/backup';
 import { connect, disconnect, getSyncConfig, pullAndRestore, pushNow } from '../data/sync';
@@ -29,7 +29,7 @@ export async function settingsScreen(): Promise<void> {
   const save = async (patch: Partial<typeof st>) => { Object.assign(st, patch); await saveSettings(st); configureAudio({ rate: st.speechRate, sound: st.sound }); };
 
   /* GitHub sync */
-  const repo = h('input', { class: 'field', placeholder: 'username/repository', autocapitalize: 'off', autocomplete: 'off', spellcheck: false });
+  const repo = h('input', { class: 'field', placeholder: 'username/repository', value: 'JohanOw/english-quest-save', autocapitalize: 'off', autocomplete: 'off', spellcheck: false });
   const token = h('input', { class: 'field', type: 'password', placeholder: 'github_pat_…', autocomplete: 'off', spellcheck: false });
   const syncBox = sync?.token
     ? h('div', { class: 'stack' },
@@ -39,6 +39,7 @@ export async function settingsScreen(): Promise<void> {
         h('p', { class: 'small muted' }, 'GitHub holds the master copy. This phone keeps a working copy so the app works offline: it checks GitHub when you open the app and saves after each change.'),
         h('div', { class: 'row' },
           h('button', { class: 'btn small grow', onclick: async () => { try { const r = await pushNow({ force: true }); toast(r === 'pushed' ? 'Saved to GitHub' : r === 'conflict' ? 'GitHub has another version: choose which one to keep' : 'Already up to date'); } catch (e) { toast((e as Error).message, 4500); } void settingsScreen(); } }, 'Save now'),
+          h('button', { class: 'btn small ghost grow', onclick: () => void getNewPacks(false) }, 'Get new questions'),
           h('button', { class: 'btn small ghost grow', onclick: async () => {
             const ok = await sheet('Load from GitHub?', h('p', { class: 'muted' }, 'Replaces this device’s data with the GitHub copy. You can undo it once.'), [{ label: 'Load', value: 'yes' }, { label: 'Cancel', value: 'no', kind: 'ghost' }]);
             if (ok !== 'yes') return;
@@ -57,12 +58,13 @@ export async function settingsScreen(): Promise<void> {
             const remote = await connect(repo.value, token.value);
             if (remote && (await confirmRestore(remote.data, 'GitHub'))) { await pullAndRestore(); forgetPacks(); toast('Connected and loaded'); }
             else { await pushNow({ force: true }); toast('Connected. First save done.'); }
+            await getNewPacks(false);
           } catch (e) { toast((e as Error).message, 5000); }
           void settingsScreen();
         } }, 'Connect'),
         h('details', {}, h('summary', { class: 'small muted' }, 'How to get a token'),
           h('ol', { class: 'small' },
-            h('li', {}, 'Use your private repository english-quest-private. The app only writes data/english-quest.json in it.'),
+            h('li', {}, 'Use your private repository english-quest-save. The app writes data/english-quest.json and reads question packs from packs/.'),
             h('li', {}, 'GitHub › Settings › Developer settings › Fine-grained tokens › Generate new token.'),
             h('li', {}, 'Repository access: only that repository. Permissions › Contents: Read and write.'),
             h('li', {}, 'Copy the token (it starts with github_pat_) and paste it here.'))));
@@ -100,7 +102,7 @@ export async function settingsScreen(): Promise<void> {
       h('button', { class: 'btn small ghost', onclick: () => fileInput.click() }, 'Restore from a file'), fileInput,
       undo ? h('button', { class: 'btn small ghost', onclick: async () => { if (await undoRestore()) { forgetPacks(); toast('Previous data is back'); } void settingsScreen(); } }, 'Undo the last restore') : null),
     h('section', { class: 'card stack' }, h('h2', {}, 'Question packs'),
-      h('p', { class: 'small muted' }, 'Add a pack file from your Files. Importing the same pack again updates it and never duplicates anything. Packs are included in your backup.'),
+      h('p', { class: 'small muted' }, 'Add a pack file from your Files. With GitHub sync on, packs in packs/ of your save repository arrive by themselves. Importing the same pack again updates it and never duplicates anything.'),
       ...packRows.map((r) => h('p', { class: 'small', 'data-pack': r.id }, h('b', {}, r.data!.title), ` · ${itemCount(r.data!)} questions · ${r.data!.words.length} words`)),
       h('button', { class: 'btn small', onclick: () => packInput.click() }, 'Import a pack file'), packInput),
     h('section', { class: 'card stack' }, h('h2', {}, 'Where your data lives'),

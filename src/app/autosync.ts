@@ -46,13 +46,21 @@ export function syncSoon(delay = 1500): void {
 export const syncNow = async (): Promise<void> => {
   if (currentPath() === '/session' || currentPath() === '/practice') return;
   await handle(reconcile());
-  // New question packs from GitHub's packs/ folder: in the background, never blocks the app, errors stay silent.
-  try {
-    const r = await pullPacks();
-    if (r.added.length) { forgetPacks(); if (currentPath() !== '/session' && currentPath() !== '/practice') void render(); toast(`New questions: ${r.added.join(', ')}`); }
-  } catch { /* offline or no packs folder: try again next time */ }
+  await getNewPacks(true);
 };
 export { askConflict };
+
+/** Imports new question packs from GitHub's packs/ folder. Never throws; quiet when nothing changed unless asked. */
+export async function getNewPacks(quiet: boolean): Promise<void> {
+  try {
+    const r = await pullPacks();
+    if (r.added.length) {
+      forgetPacks();
+      if (currentPath() !== '/session' && currentPath() !== '/practice') void render();
+      toast(`New questions: ${r.added.join(', ')}`, 4000);
+    } else if (!quiet) toast(r.failed.length ? `Could not read: ${r.failed.join(', ')}` : 'No new questions on GitHub');
+  } catch (e) { if (!quiet) toast((e as Error).message, 4500); }
+}
 
 export function installAutoSync(): void {
   document.addEventListener('visibilitychange', () => {
