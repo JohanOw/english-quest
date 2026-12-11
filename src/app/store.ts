@@ -1,10 +1,11 @@
 // App state on top of IndexedDB: profile, settings, packs, answers, rewards, the resumable session.
 import { all, get, kvGet, kvSet, put, putMany, del } from '../db/idb';
-import type { Attempt, Item, ItemKind, LedgerLine, Mistake, Pack, PackRecord, PlannedStep, Profile, SessionState, Settings, SrsCard, Word, WritingPrompt } from '../core/types';
+import type { Attempt, HomeState, InventoryLine, Item, ItemKind, LedgerLine, Mistake, Pack, PackRecord, PlannedStep, Profile, SessionState, Settings, SrsCard, Word, WritingPrompt } from '../core/types';
 import { applyAnswer, newCard } from '../core/srs';
 import { sideOf } from '../core/check';
-import { answerReward, dayKey, stepReward, weekBonusDue, weekKey, ECONOMY, type AnswerHow } from '../core/progress';
+import { answerReward, dayKey, levelFromXp, stepReward, weekBonusDue, weekKey, ECONOMY, type AnswerHow } from '../core/progress';
 import { itemIndex, planToday } from '../core/planner';
+import { canBuy, itemById, type BuyCheck } from '../core/home';
 
 export const SHIPPED_PACKS = ['core-1'];
 
@@ -114,6 +115,26 @@ export async function practiceReward(): Promise<AnswerResult> {
   const r = { xp: ECONOMY.practice.perCorrect.xp, coins };
   await grant(r.xp, r.coins, 'practice');
   return r;
+}
+
+/* ---------- my home ---------- */
+
+export const getHome = async (): Promise<HomeState> => (await kvGet<HomeState>('home')) ?? { id: 'home', stage: 1, placed: [] };
+export const ownedItems = async () => new Set((await all<InventoryLine>('inventory')).map((l) => l.id));
+
+/** Buy one catalog item: coins out (with a ledger line), into the inventory, placed in its room. */
+export async function buyItem(id: string): Promise<BuyCheck> {
+  const p = await getProfile();
+  const check = canBuy(id, await ownedItems(), p.coins, levelFromXp(p.xp).level);
+  const it = itemById(id);
+  if (check !== 'ok' || !it) return check;
+  const now = Date.now();
+  await saveProfile({ ...p, coins: p.coins - it.price });
+  await put<LedgerLine>('ledger', { id: `${now}-${Math.random().toString(36).slice(2, 7)}`, at: now, xp: 0, coins: -it.price, reason: `buy ${id}` });
+  await put<InventoryLine>('inventory', { id, boughtAt: now });
+  const home = await getHome();
+  await kvSet('home', { ...home, placed: [...home.placed.filter((x) => x.itemId !== id), { slot: `${it.room}.${it.art}`, itemId: id }] });
+  return 'ok';
 }
 
 /* ---------- daily session ---------- */

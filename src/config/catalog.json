@@ -1,0 +1,16 @@
+{
+  "rooms": {
+    "living": { "name": "living room", "minLevel": 1 },
+    "kitchen": { "name": "kitchen", "minLevel": 1 },
+    "gaming": { "name": "gaming room", "minLevel": 1 },
+    "bedroom": { "name": "bedroom", "minLevel": 1 },
+    "study": { "name": "study", "minLevel": 8 },
+    "garage": { "name": "garage", "minLevel": 12 }
+  },
+  "items": [
+    { "id": "armchair", "name": "Armchair", "article": "an armchair", "room": "living", "art": "armchair", "price": 450, "minLevel": 1 },
+    { "id": "lamp", "name": "Floor lamp", "article": "a floor lamp", "room": "living", "art": "lamp", "price": 150, "minLevel": 1 },
+    { "id": "rug", "name": "Sage rug", "article": "a sage rug", "room": "bedroom", "art": "rug", "price": 120, "minLevel": 1 },
+    { "id": "shelf", "name": "Bookcase", "article": "a bookcase", "room": "living", "art": "shelf", "price": 300, "minLevel": 6 }
+  ]
+}
