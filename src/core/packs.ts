@@ -105,14 +105,33 @@ export async function importPack(text: string, opts: { remote?: boolean } = {}):
   const { pack, dropped } = parsePackText(text);
   const replaced = !!(await get<PackRecord>('packs', pack.id));
   await put<PackRecord>('packs', { id: pack.id, version: pack.version, importedAt: Date.now(), data: pack, ...(opts.remote ? { remote: true } : {}) });
-  const have = new Set((await all<Word>('words')).map((w) => w.id));
+  const mine = new Map((await all<Word>('words')).map((w) => [w.id, w]));
   const now = Date.now();
-  const add: Word[] = pack.words.filter((w) => !have.has(w.id)).map((w) => ({
-    id: w.id, term: w.term, meaning: w.meaning, example: w.example, tags: [w.topic, `pack:${pack.id}`].filter(Boolean),
-    source: w.source === 'own' ? 'mine' : 'starter', createdAt: now, updatedAt: now,
-  }));
+  const add: Word[] = [];
+  for (const w of pack.words) {
+    const extra = cleanEnriched(w.enriched, now);
+    const have = mine.get(w.id);
+    if (!have) {
+      add.push({
+        id: w.id, term: w.term, meaning: w.meaning, example: w.example, tags: [w.topic, `pack:${pack.id}`].filter(Boolean),
+        source: w.source === 'own' ? 'mine' : 'starter', createdAt: now, updatedAt: now, ...(extra ? { enriched: extra } : {}),
+      });
+    } else if (extra && !have.enriched) {
+      // Only fills the empty enrichment slot: the learner's term, meaning, example and notes are never changed.
+      add.push({ ...have, enriched: extra, updatedAt: now });
+    }
+  }
   await putMany('words', add);
-  return { packId: pack.id, title: pack.title, items: itemCount(pack), words: pack.words.length, wordsAdded: add.length, tips: pack.tips?.length ?? 0, writing: pack.writing.length, replaced, dropped };
+  return { packId: pack.id, title: pack.title, items: itemCount(pack), words: pack.words.length, wordsAdded: add.filter((w) => !mine.has(w.id)).length, tips: pack.tips?.length ?? 0, writing: pack.writing.length, replaced, dropped };
+}
+
+function cleanEnriched(e: unknown, at: number): Word['enriched'] | undefined {
+  if (!e || typeof e !== 'object') return undefined;
+  const o = e as Record<string, unknown>;
+  const strs = (v: unknown, max: number) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string' && x.trim().length > 0).map((x) => x.trim().slice(0, 200)).slice(0, max) : undefined);
+  const register = typeof o.register === 'string' && ['neutral', 'formal', 'informal'].includes(o.register) ? o.register : undefined;
+  const r = { synonyms: strs(o.synonyms, 5), collocations: strs(o.collocations, 5), examples: strs(o.examples, 3), register, at };
+  return r.synonyms?.length || r.collocations?.length || r.examples?.length ? r : undefined;
 }
 
 /** Packs the learner imported from files (not shipped, not made in Studio). */

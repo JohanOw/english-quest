@@ -114,6 +114,8 @@ export interface StarterWord {
   topic: Topic;
   /** Set on words that come from an imported pack. */
   source?: 'own' | 'book' | 'starter';
+  /** Ready-made enrichment shipped in a pack (synonyms, collocations, examples, register). */
+  enriched?: { synonyms?: string[]; collocations?: string[]; examples?: string[]; register?: string };
 }
 
 export interface Pack {

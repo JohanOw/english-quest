@@ -18,7 +18,7 @@ export interface StudioContext {
 const TOPICS: Topic[] = ['work', 'travel', 'tech', 'daily', 'health', 'media', 'study', 'social'];
 const AUTO_KINDS: ItemKind[] = ['mcq', 'gap', 'tapError', 'tfng', 'listenGap', 'translate', 'rewrite'];
 
-const LEARNER = (lvl: number) => `Learner: French speaker, adult, works in IT/OT in a pharmaceutical plant, intermediate English (B1-B2), app level ${lvl}.`;
+const LEARNER = (lvl: number) => `Learner: French speaker, adult, works in IT/OT in a pharmaceutical plant, advanced English (C1), aiming for C2 and IELTS band 8+, app level ${lvl}. Every exercise must be C1 to C2 level at least: nothing a B2 learner would find easy. Prefer subtle points: collocations, idioms, register, inversion, conditionals, hedging, French-speaker traps.`;
 
 const ITEM_SHAPE = `Each exercise is one of these shapes (use only these keys):
 {"kind":"mcq","prompt":"sentence with ___","options":["a","b","c"],"answers":["the correct option"],"explain":"one short, kind line"}
@@ -51,9 +51,9 @@ ${REPLY_RULE} Shape:
   }
   const what = kind === 'vocab'
     ? `Create ${c.count} vocabulary exercises: meaning in context, collocations, natural word choice. Build on his words when given.`
-    : `Create ${c.count} grammar exercises on one clear point (choose one common B1-B2 difficulty for French speakers if no focus is given).`;
+    : `Create ${c.count} grammar exercises on one clear point (choose one advanced C1-C2 difficulty that French speakers often get wrong if no focus is given).`;
   return `${LEARNER(c.level)}${focus}${kind === 'vocab' ? words : ''}
-${what} Mix the shapes, easy to harder.
+${what} Mix the shapes, from C1 to C2++.
 ${ITEM_SHAPE}
 ${REPLY_RULE} Shape:
 {"eqStudio":1,"title":"short title","rule":"one or two lines that explain the point","items":[ ... ]}`;

@@ -140,3 +140,20 @@ describe('planner with imported packs', () => {
     expect(index.get('d4')!.trap).toBe('Mind the trap.');
   });
 });
+
+describe('Pack enrichment', () => {
+  beforeEach(freshDb);
+  it('fills enrichment on new words and on existing words that have none, never changing user text', async () => {
+    const { put: putRow } = await import('../src/db/idb');
+    await putRow('words', { id: 'w-demo-1', term: 'my term', meaning: 'my meaning', tags: [], source: 'mine', createdAt: 1, updatedAt: 1 } as Word);
+    const enr = { synonyms: ['show'], collocations: ['demo a tool'], examples: ['We demoed it.'], register: 'neutral' };
+    const words = [{ id: 'w-demo-1', term: 'to demo', meaning: 'montrer', topic: 'daily', enriched: enr }, { id: 'w-demo-2', term: 'to pilot', meaning: 'piloter', topic: 'work', enriched: enr }];
+    const s = await importPack(JSON.stringify({ format: PACK_FORMAT, schema: 1, pack: demo({ words: words as never }) }));
+    expect(s.wordsAdded).toBe(1);
+    const all2 = await all<Word>('words');
+    const one = all2.find((w) => w.id === 'w-demo-1')!;
+    expect(one.term).toBe('my term');
+    expect(one.enriched?.synonyms).toEqual(['show']);
+    expect(all2.find((w) => w.id === 'w-demo-2')!.enriched?.collocations).toEqual(['demo a tool']);
+  });
+});

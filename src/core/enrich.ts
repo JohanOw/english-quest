@@ -7,7 +7,7 @@ export function enrichPrompt(words: Word[]): string {
   return `For each English word or phrase below, give natural, correct British or American English.
 Reply with JSON only, no comments, in this exact shape:
 [{"term":"...","synonyms":["..."],"collocations":["..."],"examples":["..."],"register":"neutral|formal|informal"}]
-Rules: 2-3 synonyms that really fit the meaning given, 3 common collocations, 2 short everyday example sentences, keep "term" exactly as written.
+Rules: 2-3 synonyms that really fit the meaning given, 3 common collocations, 2 natural example sentences at C1 level, keep "term" exactly as written.
 
 ${list}`;
 }
