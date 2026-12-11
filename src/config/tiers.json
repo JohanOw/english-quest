@@ -1,0 +1,212 @@
+{
+  "livingrug": [
+    "Door mat",
+    "Big rug",
+    "Persian rug"
+  ],
+  "rug": [
+    "Thin mat",
+    "Sage rug",
+    "Silk rug"
+  ],
+  "gamingrug": [
+    "Cheap mat",
+    "Plum rug",
+    "Velvet rug"
+  ],
+  "frames": [
+    "Paper prints",
+    "Frames",
+    "Gold frames"
+  ],
+  "shelf": [
+    "Crate shelf",
+    "Bookcase",
+    "Library case"
+  ],
+  "sofa": [
+    "Old futon",
+    "Sofa",
+    "Velvet sofa"
+  ],
+  "lamp": [
+    "Bare bulb",
+    "Floor lamp",
+    "Brass lamp"
+  ],
+  "coffeetable": [
+    "Wine crate",
+    "Coffee table",
+    "Marble table"
+  ],
+  "armchair": [
+    "Plastic chair",
+    "Armchair",
+    "Velvet armchair"
+  ],
+  "plant": [
+    "Sad plant",
+    "Plant",
+    "Big palm"
+  ],
+  "units": [
+    "Basic kitchen",
+    "Kitchen units",
+    "Chef kitchen"
+  ],
+  "fridge": [
+    "Mini fridge",
+    "Fridge",
+    "Steel fridge"
+  ],
+  "dining": [
+    "Folding table",
+    "Table",
+    "Marble dining"
+  ],
+  "stools": [
+    "Plastic stools",
+    "Stools",
+    "Bar stools"
+  ],
+  "pendant": [
+    "Bare bulb",
+    "Pendant lamp",
+    "Chandelier"
+  ],
+  "led": [
+    "Short LED",
+    "LED strip",
+    "RGB LED strip"
+  ],
+  "poster": [
+    "Paper print",
+    "Poster",
+    "Framed poster"
+  ],
+  "gplant": [
+    "Sad plant",
+    "Plant",
+    "Big palm"
+  ],
+  "beanbag": [
+    "Flat beanbag",
+    "Beanbag",
+    "Velvet pouf"
+  ],
+  "gchair": [
+    "Stool chair",
+    "Gaming chair",
+    "Racing throne"
+  ],
+  "pc": [
+    "Old PC",
+    "PC tower",
+    "Glass PC"
+  ],
+  "desk": [
+    "Old PC desk",
+    "Desk and screen",
+    "Pro desk setup"
+  ],
+  "splant": [
+    "Sad plant",
+    "Plant",
+    "Big palm"
+  ],
+  "desklamp": [
+    "Clip bulb",
+    "Desk lamp",
+    "Banker lamp"
+  ],
+  "schair": [
+    "Folding chair",
+    "Chair",
+    "Leather chair"
+  ],
+  "bookshelf": [
+    "Brick shelf",
+    "Book wall",
+    "Grand library"
+  ],
+  "sdesk": [
+    "Plank desk",
+    "Writing desk",
+    "Executive desk"
+  ],
+  "striplight": [
+    "Tube light",
+    "Strip light",
+    "LED panel"
+  ],
+  "toolbox": [
+    "Plastic tray",
+    "Toolbox",
+    "Tool chest"
+  ],
+  "bike": [
+    "Rusty bike",
+    "Bike",
+    "Gold road bike"
+  ],
+  "workbench": [
+    "Plank bench",
+    "Workbench",
+    "Pro workbench"
+  ],
+  "car": [
+    "Old banger",
+    "Car",
+    "Sports car"
+  ],
+  "bedlamp": [
+    "Crate and bulb",
+    "Bedside lamp",
+    "Brass nightstand"
+  ],
+  "bed": [
+    "Camping bed",
+    "Bed",
+    "King-size bed"
+  ],
+  "dresser": [
+    "Plastic drawers",
+    "Dresser",
+    "Grand dresser"
+  ],
+  "flowerbed": [
+    "Plank bed",
+    "Flower bed",
+    "Stone planter"
+  ],
+  "gardenlamp": [
+    "Torch stick",
+    "Garden lamp",
+    "Lantern post"
+  ],
+  "birdbath": [
+    "Dish on post",
+    "Bird bath",
+    "Marble fountain"
+  ],
+  "bench": [
+    "Plank bench",
+    "Bench",
+    "Iron bench"
+  ],
+  "lounger": [
+    "Folding lounger",
+    "Lounger",
+    "Daybed"
+  ],
+  "parasol": [
+    "Cheap umbrella",
+    "Parasol",
+    "Cabana parasol"
+  ],
+  "poolbar": [
+    "Cool box",
+    "Drinks cart",
+    "Tiki bar"
+  ]
+}

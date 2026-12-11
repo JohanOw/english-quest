@@ -3,16 +3,16 @@
 import { h, mount, sheet, toast } from '../ui/dom';
 import { buyItem, buyRoom, getLayout, getProfile, myHome, saveLayout } from '../app/store';
 import { dayKey, levelFromXp } from '../core/progress';
-import { ITEMS, ROOM_INFO, coinsPerDay, nextGoal, sessionsTo, type CatalogItem } from '../core/home';
+import { ITEMS, ROOM_IDS, ROOM_INFO, TIER_LABEL, coinsPerDay, nextGoal, nextTier, sessionsTo, tierName, tierPrice, type CatalogItem } from '../core/home';
 import { all } from '../db/idb';
-import { drawHouse, drawItem, hasSeat, pieceBox, roomOfPiece, roomRect, type PipPose, type RoomId } from '../art/houseRender';
+import { POOL_BASIN, drawHouse, drawItem, hasSeat, pieceBox, roomOfPiece, roomRect, type PipPose, type RoomId } from '../art/houseRender';
 import { FIXED, GRID, RUGS, canPlace, footprint, freeSpot, placeOf, type Place, type Rect } from '../core/layout';
 import type { LedgerLine } from '../core/types';
 import { icon, tabbar } from './shell';
 import { isDark } from '../ui/theme';
 import { sound } from '../ui/audio';
 
-const W = 354, H = 272, K = 0.74; // board HomeV5 frame
+const W = 354, H = 272, K = 0.655; // board HomeV5 frame, scaled down so the yard (garden, pool) fits in front
 let room: RoomId = 'bedroom';
 let cheeredOn = ''; // day Pip last cheered for the finished programme
 let arranging = false; // arrange mode: drag, turn and store the furniture of the room
@@ -31,21 +31,21 @@ export function openHome(): Promise<void> {
 export async function homeScreen(cheer = false): Promise<void> {
   const [p, mine, ledger, layout] = [await getProfile(), await myHome(), await all<LedgerLine>('ledger'), await getLayout()];
   const { level } = levelFromXp(p.xp);
-  const owned = mine.items, rooms = mine.rooms;
+  const owned = mine.items, rooms = mine.rooms, tiers = mine.tiers;
   const theme = isDark() ? 'night' : 'day';
   if (!rooms.has(room)) room = 'bedroom';
-  const goal = nextGoal(owned, rooms, level);
+  const goal = nextGoal(owned, rooms, level, tiers);
   // Pip: cheers after a purchase and once when the day's programme is done; sleeps at night; else sits on the newest seat.
   const today = dayKey();
   if (!cheer && p.daysDone.includes(today) && cheeredOn !== today) { cheeredOn = today; cheer = true; later(); }
   const pose: PipPose = cheer ? 'cheer' : nightHour() ? 'sleep' : 'sit';
   const pipOn = mine.newest && hasSeat(mine.newest) ? mine.newest : undefined;
   if (selected && (!owned.has(selected) || roomOfPiece(selected) !== room || placeOf(layout, selected).stored)) selected = undefined;
-  const draw = () => drawHouse(theme, W, H, K, { rooms: [...rooms], owned: [...owned], next: !arranging && goal?.kind === 'item' ? goal.item.id : undefined,
-    pip: pose, pipOn, places: layout, selected: arranging ? selected : undefined });
+  const draw = () => drawHouse(theme, W, H, K, { rooms: [...rooms], owned: [...owned], next: !arranging && goal?.kind === 'item' && goal.tier === 0 ? goal.item.id : undefined,
+    tiers: Object.fromEntries(tiers), pip: pose, pipOn, places: layout, selected: arranging ? selected : undefined });
   let house = draw();
 
-  const wrap = h('div', { class: `house-wrap${arranging ? ' arranging' : ''}`, role: 'img', 'aria-label': `Your house, ${rooms.size} of 6 rooms open` });
+  const wrap = h('div', { class: `house-wrap${arranging ? ' arranging' : ''}`, role: 'img', 'aria-label': `Your house, ${rooms.size} of ${ROOM_IDS.length} rooms open` });
   const art = h('div', { class: 'house-art' });
   art.innerHTML = house.svg;
   wrap.append(art);
@@ -72,7 +72,8 @@ export async function homeScreen(cheer = false): Promise<void> {
 
   /* ---------- arrange mode ---------- */
   const others = (id: string): Rect[] => [...owned].filter((o) => o !== id && pieceBox(o) && !FIXED.has(o) && !RUGS.has(o)
-    && roomOfPiece(o) === roomOfPiece(id) && !placeOf(layout, o).stored).map((o) => footprint(pieceBox(o)!, placeOf(layout, o)));
+    && roomOfPiece(o) === roomOfPiece(id) && !placeOf(layout, o).stored).map((o) => footprint(pieceBox(o)!, placeOf(layout, o)))
+    .concat(roomOfPiece(id) === 'pool' ? [POOL_BASIN] : []); // nothing stands in the water
   const tryPlace = (id: string, pl: Place, from?: Place) => canPlace(id, pieceBox(id)!, pl, roomRect(roomOfPiece(id)), others(id), from);
   const save = () => void saveLayout(layout);
   let frame = 0;
@@ -177,32 +178,39 @@ export async function homeScreen(cheer = false): Promise<void> {
   };
 
   const buy = async (it: CatalogItem) => {
-    if (owned.has(it.id)) { toast(`The ${it.name.toLowerCase()} is already in your ${ROOM_INFO[it.room].name}.`); return; }
-    if (p.coins < it.price) { toast(`${it.price - p.coins} more coins for the ${it.name.toLowerCase()}.`); return; }
+    const t = nextTier(it.id, owned, tiers);
+    const nowName = tierName(it, tiers.get(it.id) ?? 0).toLowerCase();
+    if (t === null) { toast(`Your ${nowName} is the best there is.`); return; }
+    const name = tierName(it, t), price = tierPrice(it, t), up = t > 0;
+    if (p.coins < price) { toast(`${price - p.coins} more coins for the ${name.toLowerCase()}.`); return; }
     const th = h('div', { class: 'thumb', style: 'height:80px;display:grid;place-items:center' });
-    th.innerHTML = drawItem(it.id, theme, 104, 78);
-    const ok = await sheet(`Buy the ${it.name.toLowerCase()}?`,
+    th.innerHTML = drawItem(it.id, theme, 104, 78, t);
+    const ok = await sheet(up ? `Upgrade to the ${name.toLowerCase()}?` : `Buy the ${name.toLowerCase()}?`,
       h('div', { style: 'display:flex;flex-direction:column;gap:6px' }, th,
-        h('p', { style: 'text-align:center;margin:0' }, `${it.price} coins. It goes in your ${ROOM_INFO[it.room].name}.`),
-        h('p', { class: 'small muted', style: 'text-align:center;margin:0' }, `You will have ${p.coins - it.price} coins left.`)),
-      [{ label: `Buy for ${it.price}`, value: 'buy' }, { label: 'Not now', value: 'no', kind: 'ghost' }]);
+        h('p', { style: 'text-align:center;margin:0' }, up ? `${price} coins. It replaces your ${nowName}.` : `${price} coins. It goes in your ${ROOM_INFO[it.room].name}.`),
+        h('p', { class: 'small muted', style: 'text-align:center;margin:0' }, `You will have ${p.coins - price} coins left.`)),
+      [{ label: `${up ? 'Upgrade' : 'Buy'} for ${price}`, value: 'buy' }, { label: 'Not now', value: 'no', kind: 'ghost' }]);
     if (ok !== 'buy') return;
     const res = await buyItem(it.id);
     if (res !== 'ok') { toast('That did not work. Try again.'); return; }
-    toast(`The ${it.name.toLowerCase()} is in your ${ROOM_INFO[it.room].name}.`);
+    toast(`The ${name.toLowerCase()} is in your ${ROOM_INFO[it.room].name}.`);
     await homeScreen(true);
     later();
   };
 
   const card = (it: CatalogItem) => {
+    // An owned piece shows what you have and the price of the next quality; a new piece shows its basic quality.
+    const have = owned.has(it.id), cur = tiers.get(it.id) ?? 0, t = nextTier(it.id, owned, tiers);
+    const isNext = goal?.kind === 'item' && goal.item.id === it.id;
     const th = h('div', { class: 'thumb' });
-    th.innerHTML = drawItem(it.id, theme);
-    const have = owned.has(it.id), isNext = goal?.kind === 'item' && goal.item.id === it.id;
+    th.innerHTML = drawItem(it.id, theme, 78, 58, have ? cur : 0);
+    const name = tierName(it, have ? cur : 0);
+    const status = have && placeOf(layout, it.id).stored ? 'Stored' : `${TIER_LABEL[cur]}${t === null ? ', best' : ''}`;
     return h('button', { class: `shop-card paper${isNext ? ' next' : ''}`, style: `${isNext ? '' : 'border:none;'}font:inherit;color:inherit`,
-      'aria-label': `${it.name}, ${have ? 'owned' : `${it.price} coins`}`, onclick: () => void buy(it) }, th,
-      h('b', { style: 'font-size:12px;white-space:nowrap;text-align:center' }, it.name),
-      have ? h('span', { class: 'small', style: 'color:var(--ok);font-weight:800;text-align:center' }, placeOf(layout, it.id).stored ? 'Stored' : 'Owned')
-        : h('span', { class: 'coin', style: 'padding:2px 7px 2px 4px;font-size:12px;gap:3px;align-self:center' }, icon('coin', 12), String(it.price)));
+      'aria-label': `${name}, ${have ? status : ''}${t !== null ? ` ${have ? 'upgrade ' : ''}${tierPrice(it, t)} coins` : ''}`, onclick: () => void buy(it) }, th,
+      h('b', { style: 'font-size:12px;white-space:nowrap;text-align:center;overflow:hidden;text-overflow:ellipsis' }, name),
+      have ? h('span', { class: 'small', style: 'color:var(--ok);font-weight:800;text-align:center' }, status) : null,
+      t !== null ? h('span', { class: 'coin', style: 'padding:2px 7px 2px 4px;font-size:12px;gap:3px;align-self:center' }, icon('coin', 12), `${have ? '↑ ' : ''}${tierPrice(it, t)}`) : null);
   };
   const shopItems = ITEMS.filter((i) => i.room === room);
 
@@ -210,7 +218,7 @@ export async function homeScreen(cheer = false): Promise<void> {
   if (goal) {
     const pct = Math.min(100, Math.round((p.coins / goal.price) * 100));
     const n = sessionsTo(goal.price, p.coins, coinsPerDay(ledger));
-    const what = goal.kind === 'item' ? `${goal.item.article} for the ${ROOM_INFO[goal.item.room].name}` : `open the ${ROOM_INFO[goal.room].name}`;
+    const what = goal.kind === 'item' ? (goal.tier > 0 ? `upgrade to the ${tierName(goal.item, goal.tier).toLowerCase()}` : `${goal.item.article} for the ${ROOM_INFO[goal.item.room].name}`) : `open the ${ROOM_INFO[goal.room].name}`;
     nextCard = h('div', { class: 'paper row', style: 'padding:12px 14px' },
       h('div', { style: 'width:30px;height:24px;border:1.5px dashed var(--brass);border-radius:6px;flex-shrink:0' }),
       h('div', { style: 'flex:1' },
@@ -225,7 +233,7 @@ export async function homeScreen(cheer = false): Promise<void> {
 
   mount(h('main', { class: 'screen' },
     h('div', { class: 'row between' }, h('h1', {}, 'My Home'), h('span', { class: 'coin' }, icon('coin', 16), p.coins.toLocaleString('en-GB'))),
-    h('div', { class: 'row', style: 'gap:8px;margin-top:-6px' }, h('span', { class: 'cap', style: 'color:var(--terra)' }, 'Your home'), h('span', { class: 'small muted' }, `${rooms.size} of 6 rooms open`),
+    h('div', { class: 'row', style: 'gap:8px;margin-top:-6px' }, h('span', { class: 'cap', style: 'color:var(--terra)' }, 'Your home'), h('span', { class: 'small muted' }, `${rooms.size} of ${ROOM_IDS.length} rooms open`),
       arranging ? null : h('button', { class: 'btn small ghost', style: 'margin-left:auto;min-height:34px;padding:0 14px;font-size:13px', onclick: () => { arranging = true; selected = undefined; void homeScreen(); } }, 'Arrange')),
     wrap,
     ...(arranging ? [panel] : [nextCard,

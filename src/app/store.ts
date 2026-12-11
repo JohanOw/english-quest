@@ -6,7 +6,7 @@ import { applyAnswer, newCard } from '../core/srs';
 import { sideOf } from '../core/check';
 import { answerReward, dayKey, levelFromXp, stepReward, weekBonusDue, weekKey, ECONOMY, type AnswerHow } from '../core/progress';
 import { itemIndex, planToday } from '../core/planner';
-import { ROOM_INFO, ROOM_KEY, canBuy, canBuyRoom, homeFromInventory, itemById, type BuyCheck } from '../core/home';
+import { ROOM_INFO, ROOM_KEY, TIER_KEY, canBuy, canBuyRoom, homeFromInventory, itemById, nextTier, tierPrice, type BuyCheck } from '../core/home';
 import type { RoomId } from '../art/houseRender';
 
 export const SHIPPED_PACKS = ['core-1'];
@@ -144,14 +144,17 @@ async function spend(price: number, reason: string, id: string): Promise<void> {
   await put<InventoryLine>('inventory', { id, boughtAt: now });
 }
 
-/** Buy one piece of furniture: coins out (with a ledger line), into the inventory, placed in its room. */
+/** Buy the next quality of a piece: coins out (with a ledger line), into the inventory, placed in its room.
+ *  An upgrade replaces the old quality where it stands. */
 export async function buyItem(id: string): Promise<BuyCheck> {
   const p = await getProfile();
   const h = await myHome();
-  const check = canBuy(id, h.items, h.rooms, p.coins);
+  const check = canBuy(id, h.items, h.rooms, p.coins, h.tiers);
   const it = itemById(id);
-  if (check !== 'ok' || !it) return check;
-  await spend(it.price, `buy ${id}`, id);
+  const t = nextTier(id, h.items, h.tiers);
+  if (check !== 'ok' || !it || t === null) return check;
+  await spend(tierPrice(it, t), `buy ${TIER_KEY(id, t)}`, TIER_KEY(id, t));
+  if (t > 0) return 'ok';
   const home = await getHome();
   await kvSet('home', { ...home, placed: [...home.placed.filter((x) => x.itemId !== id), { slot: `${it.room}.${id}`, itemId: id }] });
   return 'ok';

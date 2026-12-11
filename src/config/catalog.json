@@ -1,12 +1,14 @@
 {
-  "_note": "My Home economy. Rooms: level AND coins (approved by Johan 11/12/2026). Furniture: 60 to 220 coins, so a new piece every 1 or 2 sessions (a full day is about 110 coins). 'start' items are owned from day one.",
+  "_note": "My Home economy. Rooms: level AND coins (approved by Johan 11/12/2026). Garden and pool (level 14 and 16) approved by Johan 11/12/2026. Furniture: 60 to 220 coins for the basic quality, mid about x3, luxury x8, so a new piece every 1 or 2 sessions (a full day is about 110 coins). 'start' items are owned from day one.",
   "rooms": {
     "bedroom": { "name": "bedroom", "minLevel": 1, "price": 0 },
     "kitchen": { "name": "kitchen", "minLevel": 2, "price": 200 },
     "living": { "name": "living room", "minLevel": 4, "price": 500 },
     "gaming": { "name": "gaming room", "minLevel": 6, "price": 800 },
     "study": { "name": "study", "minLevel": 8, "price": 1200 },
-    "garage": { "name": "garage", "minLevel": 12, "price": 2000 }
+    "garage": { "name": "garage", "minLevel": 12, "price": 2000 },
+    "garden": { "name": "garden", "minLevel": 14, "price": 2600 },
+    "pool": { "name": "pool", "minLevel": 16, "price": 3500 }
   },
   "items": [
     { "id": "bed", "name": "Bed", "article": "a bed", "room": "bedroom", "price": 0, "start": true },
@@ -48,6 +50,13 @@
     { "id": "toolbox", "name": "Toolbox", "article": "a toolbox", "room": "garage", "price": 80 },
     { "id": "bike", "name": "Bike", "article": "a bike", "room": "garage", "price": 120 },
     { "id": "workbench", "name": "Workbench", "article": "a workbench", "room": "garage", "price": 160 },
-    { "id": "car", "name": "Car", "article": "a car", "room": "garage", "price": 220 }
+    { "id": "car", "name": "Car", "article": "a car", "room": "garage", "price": 220 },
+    { "id": "flowerbed", "name": "Flower bed", "article": "a flower bed", "room": "garden", "price": 60 },
+    { "id": "gardenlamp", "name": "Garden lamp", "article": "a garden lamp", "room": "garden", "price": 90 },
+    { "id": "birdbath", "name": "Bird bath", "article": "a bird bath", "room": "garden", "price": 120 },
+    { "id": "bench", "name": "Bench", "article": "a bench", "room": "garden", "price": 160 },
+    { "id": "lounger", "name": "Lounger", "article": "a lounger", "room": "pool", "price": 100 },
+    { "id": "parasol", "name": "Parasol", "article": "a parasol", "room": "pool", "price": 140 },
+    { "id": "poolbar", "name": "Drinks cart", "article": "a drinks cart", "room": "pool", "price": 200 }
   ]
 }

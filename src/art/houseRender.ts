@@ -2,13 +2,19 @@
 // Ported from house() and item_svg() in design/boards_v5_generator.py (board HomeV5 / Art). Own art, no images.
 import { BRASS, C30, Iso, PLUM, SAGE, TERRA, THEMES, ghost, lampshade, plant, shade, shelfX, windowOn, type Palette, type Theme } from './iso';
 import { PIP } from './pip';
+import { TIER_ART } from './tierArt';
+import { POOL_BASIN, YARD, YARD_D, YARD_SEATS, YARD_Y, drawYard } from './yardArt';
 import { ANCHOR, FIXED, RUGS, footprint, isMoved, placeOf, tfOf, type Box, type Layout } from '../core/layout';
 
 export const HOUSE_W = 300, HOUSE_D = 180, WH = 64, LW = 9;
-export type RoomId = 'living' | 'kitchen' | 'gaming' | 'bedroom' | 'study' | 'garage';
-export const ROOMS: { id: RoomId; name: string; x: number; y: number }[] = [
-  { id: 'living', name: 'Living room', x: 0, y: 0 }, { id: 'kitchen', name: 'Kitchen', x: 100, y: 0 }, { id: 'gaming', name: 'Gaming room', x: 200, y: 0 },
-  { id: 'bedroom', name: 'Bedroom', x: 0, y: 90 }, { id: 'study', name: 'Study', x: 100, y: 90 }, { id: 'garage', name: 'Garage', x: 200, y: 90 },
+export type RoomId = 'living' | 'kitchen' | 'gaming' | 'bedroom' | 'study' | 'garage' | 'garden' | 'pool';
+export { POOL_BASIN };
+export const ROOMS: { id: RoomId; name: string; x: number; y: number; w: number; d: number }[] = [
+  { id: 'living', name: 'Living room', x: 0, y: 0, w: 100, d: 90 }, { id: 'kitchen', name: 'Kitchen', x: 100, y: 0, w: 100, d: 90 },
+  { id: 'gaming', name: 'Gaming room', x: 200, y: 0, w: 100, d: 90 }, { id: 'bedroom', name: 'Bedroom', x: 0, y: 90, w: 100, d: 90 },
+  { id: 'study', name: 'Study', x: 100, y: 90, w: 100, d: 90 }, { id: 'garage', name: 'Garage', x: 200, y: 90, w: 100, d: 90 },
+  // the yard, in front of the house
+  { id: 'garden', name: 'Garden', x: 0, y: YARD_Y, w: 150, d: YARD_D }, { id: 'pool', name: 'Pool', x: 150, y: YARD_Y, w: 150, d: YARD_D },
 ];
 export type PipPose = 'sit' | 'cheer' | 'sleep';
 
@@ -20,6 +26,7 @@ export interface HouseOpts {
   pipOn?: string; // item Pip sits on (by day); default: the bedroom floor
   places?: Layout; // moved, turned or stored pieces
   selected?: string; // piece being arranged: drawn with a dashed outline
+  tiers?: Record<string, Tier>; // quality of each owned piece (default 1, the original drawing)
 }
 export interface HouseDrawing {
   svg: string;
@@ -60,10 +67,13 @@ function wallGaps(I: Iso, axis: 'x' | 'y', c0: number, a0: number, a1: number, g
   }
 }
 
-const lockedFloor = (I: Iso, T: Palette, night: boolean, x0: number, y0: number) =>
-  I.poly([[x0 + 2, y0 + 2, 0.4], [x0 + 98, y0 + 2, 0.4], [x0 + 98, y0 + 88, 0.4], [x0 + 2, y0 + 88, 0.4]], night ? 'rgba(20,18,28,.45)' : 'rgba(255,251,245,.55)', T.mu, 'stroke-dasharray="4 3" stroke-width="1.1"');
+const lockedFloor = (I: Iso, T: Palette, night: boolean, x0: number, y0: number, w = 100, d = 90) =>
+  I.poly([[x0 + 2, y0 + 2, 0.4], [x0 + w - 2, y0 + 2, 0.4], [x0 + w - 2, y0 + d - 2, 0.4], [x0 + 2, y0 + d - 2, 0.4]], night ? 'rgba(20,18,28,.45)' : 'rgba(255,251,245,.55)', T.mu, 'stroke-dasharray="4 3" stroke-width="1.1"');
 
 interface Ctx { I: Iso; T: Palette; night: boolean; wood: string; k: number; glows: [number, number, number, number, string?][]; flip?: boolean }
+export type { Ctx };
+/** Quality of a piece: 0 poor, 1 mid (the original drawings), 2 luxury. */
+export type Tier = 0 | 1 | 2;
 interface Piece { box: Box; draw: (c: Ctx) => void }
 
 /** Every piece of furniture, in drawing order (back to front), with the box used for its ghost and thumbnail. */
@@ -245,6 +255,7 @@ const PIECES: Record<string, Piece> = {
   } },
   striplight: { box: [230, 134, 60, 40, 2, 3], draw: ({ I, glows }) => { I.line([230, 135, WH - 2], [270, 135, WH - 2], '#F7F2E6', 2.4); glows.push([250, 135, 40, 0.7, '#E8F0FF']); } },
 };
+for (const [id, y] of Object.entries(YARD)) PIECES[id] = { box: y.box, draw: y.mid };
 export const PIECE_IDS = Object.keys(PIECES);
 /** Bright dashed outline around the piece being arranged (readable by day and by night). */
 function selectBox(I: Iso, f: [number, number, number, number], z: number, h: number): void {
@@ -259,12 +270,13 @@ export const pieceBox = (id: string): Box | undefined => PIECES[id]?.box;
 /** Where Pip sits on a piece (its newest seat). */
 const SEATS: Record<string, P3> = {
   rug: [70, 146, 0.3], livingrug: [50, 56, 0.3], sofa: [72, 12, 10], armchair: [79, 66, 9], gamingrug: [240, 60, 0.3],
-  beanbag: [270, 62, 11], gchair: [230, 32, 12], schair: [143, 120, 17.5], dining: [134, 54, 19],
+  beanbag: [270, 62, 11], gchair: [230, 32, 12], schair: [143, 120, 17.5], dining: [134, 54, 19], ...YARD_SEATS,
 };
 const PIP_HOME: P3 = [74, 134, 0];
 export const hasSeat = (id: string) => id in SEATS;
 
-const ROOM_OF = (x: number, y: number) => ROOMS.find((r) => x >= r.x && x < r.x + 100 && y >= r.y && y < r.y + 90)!.id;
+const ROOM_AT = (x: number, y: number) => ROOMS.find((r) => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.d)?.id ?? null;
+const ROOM_OF = (x: number, y: number) => ROOM_AT(x, y)!;
 /** The room a piece belongs to (where its usual spot is). */
 export const roomOfPiece = (id: string): RoomId => ROOM_OF(PIECES[id].box[0], PIECES[id].box[1]);
 export const roomRect = (r: RoomId) => ROOMS.find((q) => q.id === r)!;
@@ -272,8 +284,8 @@ const WALL_FIRST = ['frames', 'led', 'poster'], CEILING_LAST = ['pendant', 'stri
 
 /** Six rooms on one floor (3 x 2), Sims-style cutaway: back walls up, front walls cut low. Only owned pieces are drawn. */
 export function drawHouse(t: Theme, w: number, h: number, k: number, o: HouseOpts): HouseDrawing {
-  const T = THEMES[t], night = t === 'night', W = HOUSE_W, D = HOUSE_D;
-  const I = new Iso(k, w / 2 - ((W - D + 4) / 2) * C30 * k, 72 * k + Math.max(0, (h - 350 * k) / 2));
+  const T = THEMES[t], night = t === 'night', W = HOUSE_W, D = HOUSE_D, DT = YARD_Y + YARD_D;
+  const I = new Iso(k, w / 2 - ((W - DT + 4) / 2) * C30 * k, 72 * k + Math.max(0, (h - 350 * k) / 2));
   const wood = T.wood;
   const open = new Set(o.rooms), owned = new Set(o.owned);
   const c: Ctx = { I, T, night, wood, k, glows: [] };
@@ -294,7 +306,7 @@ export function drawHouse(t: Theme, w: number, h: number, k: number, o: HouseOpt
       I.tf = isMoved(pl) ? tfOf(PIECES[anchor].box, pl) : undefined;
       const g0 = c.glows.length;
       c.flip = pl.flip;
-      pc.draw(c);
+      drawTier(id, o.tiers?.[id] ?? 1, c);
       c.flip = false;
       if (I.tf) for (const g of c.glows.slice(g0)) [g[0], g[1]] = I.tf(g[0], g[1]);
       if (seat === id) pipHere(SEATS[id], 0.62, o.pip);
@@ -310,7 +322,7 @@ export function drawHouse(t: Theme, w: number, h: number, k: number, o: HouseOpt
   };
   const room = (r: RoomId, ids: string[]) => {
     const R = ROOMS.find((q) => q.id === r)!;
-    if (!open.has(r)) { lockedFloor(I, T, night, R.x, R.y); return; }
+    if (!open.has(r)) { lockedFloor(I, T, night, R.x, R.y, R.w, R.d); return; }
     if (!ids.some((id) => isMoved(placeFor(id)))) { ids.forEach(piece); return; }
     // something was moved: wall pieces, then floor pieces back to front, then ceiling lights
     const depth = (id: string) => { const f = footprint(PIECES[id].box, placeFor(id)); return f[0] + f[2] / 2 + f[1] + f[3] / 2; };
@@ -321,7 +333,7 @@ export function drawHouse(t: Theme, w: number, h: number, k: number, o: HouseOpt
   };
   // garden + foundation
   const gr = night ? '#3E5743' : '#A3C48F';
-  I.box(-10, -10, -10, W + 34, D + 30, 7, shade(gr, 0.85), gr);
+  I.box(-10, -10, -10, W + 34, DT + 12, 7, shade(gr, 0.85), gr);
   I.box(-4, -4, -3, W + 8, D + 8, 3, night ? '#4A4458' : '#D9CFC2');
   I.poly([[W + 4, 98, -2.9], [W + 24, 98, -2.9], [W + 24, 172, -2.9], [W + 4, 172, -2.9]], night ? '#5A5468' : '#CFC6BA', 'none');
   // floors
@@ -384,7 +396,11 @@ export function drawHouse(t: Theme, w: number, h: number, k: number, o: HouseOpt
   I.poly([[W, 28, 0], [W + 4, 28, 0], [W + 4, 52, 0], [W, 52, 0]], shade(wood, 1.1));
   I.poly([[W + 6, 31, -2.9], [W + 15, 31, -2.9], [W + 15, 49, -2.9], [W + 6, 49, -2.9]], TERRA);
   [W + 19, W + 24].forEach((px, i) => I.ell(px, 40 + (i % 2) * 2, -2.9, 2.6, 1.8, night ? '#6F6880' : '#C9BFB2'));
-  for (const [bx_, by_] of [[W + 14, 8], [W + 14, 76], [W + 12, 190], [60, 192], [150, 192], [250, 192]])
+  // the yard in front: garden (left) and pool (right)
+  drawYard(I, T, night, open, W);
+  room('garden', ['flowerbed', 'bench', 'birdbath', 'gardenlamp']);
+  room('pool', ['parasol', 'lounger', 'poolbar']);
+  for (const [bx_, by_] of [[W + 14, 8], [W + 14, 76], [W + 12, 196], [W + 12, 250]])
     for (const [dx, dy, dz, r] of [[0, 0, 2, 6], [-3, 3, 5, 4.6], [3, -2, 6, 4.4]])
       I.ell(bx_ + dx, by_ + dy, dz, r, r * 0.8, shade(night ? '#4F6E53' : '#6E9A6A', 1 + dz / 40), 'stroke="rgba(0,0,0,.12)" stroke-width=".5"');
 
@@ -396,11 +412,10 @@ export function drawHouse(t: Theme, w: number, h: number, k: number, o: HouseOpt
       + `<stop offset="0" stop-color="${col}" stop-opacity=".45"/><stop offset=".55" stop-color="${col}" stop-opacity=".12"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></radialGradient>`;
     svg += `<rect width="${w}" height="${h}" fill="url(#hg${t}${i})" style="mix-blend-mode:screen"/>`;
   });
-  const centers = Object.fromEntries(ROOMS.map((r) => [r.id, I.p(r.x + 50, r.y + 45, 0)])) as Record<RoomId, [number, number]>;
+  const centers = Object.fromEntries(ROOMS.map((r) => [r.id, I.p(r.x + r.w / 2, r.y + r.d / 2, 0)])) as Record<RoomId, [number, number]>;
   const roomAt = (sx: number, sy: number): RoomId | null => {
     const [x, y] = I.floorAt(sx, sy);
-    if (x < 0 || y < 0 || x >= W || y >= D) return null;
-    return ROOM_OF(x, y);
+    return ROOM_AT(x, y);
   };
   const pick = (sx: number, sy: number, r: RoomId): string | null => {
     const inside = hits.filter((q) => roomOfPiece(q.id) === r && sx >= q.x0 && sx <= q.x1 && sy >= q.y0 && sy <= q.y1);
@@ -412,13 +427,20 @@ export function drawHouse(t: Theme, w: number, h: number, k: number, o: HouseOpt
 }
 
 /** Shop thumbnail of one piece: the same drawing as in the house, framed on its box. */
-export function drawItem(id: string, t: Theme, w = 78, h = 58): string {
+/** Draws one piece at a quality; a missing poor or luxury drawing falls back to the original one. */
+function drawTier(id: string, tier: Tier, c: Ctx): void {
+  const y = YARD[id];
+  if (y) return (tier === 0 ? y.poor : tier === 2 ? y.lux : y.mid)(c);
+  const alt = tier === 1 ? undefined : TIER_ART[id]?.[tier === 0 ? 'poor' : 'lux'];
+  (alt ?? PIECES[id].draw)(c);
+}
+export function drawItem(id: string, t: Theme, w = 78, h = 58, tier: Tier = 1): string {
   const pc = PIECES[id];
   if (!pc) return '';
   const T = THEMES[t], I = new Iso(1, 0, 0);
   const [x, y, z, pw, pd, ph] = pc.box;
   I.ell(x + pw / 2, y + pd / 2, 0, Math.max(pw, pd) * 0.55, Math.max(pw, pd) * 0.27, 'rgba(0,0,0,.22)');
-  pc.draw({ I, T, night: t === 'night', wood: T.wood, k: 1, glows: [] });
+  drawTier(id, tier, { I, T, night: t === 'night', wood: T.wood, k: 1, glows: [] });
   const pts = [0, 1].flatMap((a) => [0, 1].flatMap((b) => [0, 1].map((cc) => I.p(x + a * pw, y + b * pd, z + cc * ph))));
   const xs = pts.map((q) => q[0]), ys = pts.map((q) => q[1]);
   const pad = 4, x0 = Math.min(...xs) - pad, y0 = Math.min(...ys) - pad;

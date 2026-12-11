@@ -1,6 +1,7 @@
 // My Home rules: rooms (level + coins), furniture (coins), the next goal. Pure functions, no storage.
 import CATALOG from '../config/catalog.json';
-import type { RoomId } from '../art/houseRender';
+import type { RoomId, Tier } from '../art/houseRender';
+import TIER_NAMES from '../config/tiers.json';
 import type { LedgerLine } from './types';
 
 export interface CatalogItem { id: string; name: string; article: string; room: RoomId; price: number; start?: boolean }
@@ -13,30 +14,49 @@ export const START_ROOMS = ROOM_IDS.filter((r) => ROOM_INFO[r].price === 0);
 export const itemById = (id: string) => ITEMS.find((i) => i.id === id);
 export const ROOM_KEY = (r: RoomId) => `room:${r}`;
 
+/* Quality tiers (Johan, 11/12/2026): each piece comes as basic, mid and luxury, bought in that order; the new one
+   replaces the old one. Basic costs the catalog price, mid about 3 times, luxury 8 times. */
+export const TIER_LABEL = ['Basic', 'Mid', 'Luxury'] as const;
+/** Free start pieces (camping bed, lamp) upgrade as if their basic quality cost 60. */
+export const tierPrice = (it: CatalogItem, t: Tier) => {
+  const base = it.price || 60;
+  return t === 0 ? it.price : t === 1 ? Math.round((base * 3) / 10) * 10 : base * 8;
+};
+export const tierName = (it: CatalogItem, t: Tier) => (TIER_NAMES as Record<string, string[]>)[it.id]?.[t] ?? it.name;
+export const TIER_KEY = (id: string, t: Tier) => (t === 0 ? id : `${id}@${t}`);
+/** The next quality to buy for a piece, or null when it is already luxury. */
+export const nextTier = (id: string, owned: Set<string>, tiers: Map<string, Tier>): Tier | null =>
+  !owned.has(id) ? 0 : (tiers.get(id) ?? 0) < 2 ? (((tiers.get(id) ?? 0) + 1) as Tier) : null;
+
 export interface InvLine { id: string; boughtAt: number }
 
 /** What the player has, from the inventory lines. Old saves keep their rooms: owning an item opens its room. */
-export function homeFromInventory(lines: InvLine[]): { items: Set<string>; rooms: Set<RoomId>; newest?: string } {
-  const items = new Set(START_ITEMS), rooms = new Set<RoomId>(START_ROOMS);
+export function homeFromInventory(lines: InvLine[]): { items: Set<string>; rooms: Set<RoomId>; tiers: Map<string, Tier>; newest?: string } {
+  const items = new Set(START_ITEMS), rooms = new Set<RoomId>(START_ROOMS), tiers = new Map<string, Tier>(START_ITEMS.map((i) => [i, 0]));
   let newest: InvLine | undefined;
   for (const l of lines) {
     if (l.id.startsWith('room:')) { const r = l.id.slice(5) as RoomId; if (r in ROOM_INFO) rooms.add(r); continue; }
-    const it = itemById(l.id);
+    const [id, t] = l.id.split('@');
+    const it = itemById(id);
     if (!it) continue;
+    const tier = Math.min(2, Number(t ?? 0) || 0) as Tier;
     items.add(it.id); rooms.add(it.room);
+    tiers.set(it.id, Math.max(tiers.get(it.id) ?? 0, tier) as Tier);
     if (!newest || l.boughtAt >= newest.boughtAt) newest = l;
   }
-  return { items, rooms, newest: newest?.id };
+  return { items, rooms, tiers, newest: newest?.id.split('@')[0] };
 }
 
 export type BuyCheck = 'ok' | 'unknown' | 'owned' | 'level' | 'room' | 'coins';
 
-export function canBuy(id: string, owned: Set<string>, rooms: Set<RoomId>, coins: number): BuyCheck {
+/** Can the player buy the next quality of this piece? */
+export function canBuy(id: string, owned: Set<string>, rooms: Set<RoomId>, coins: number, tiers = new Map<string, Tier>()): BuyCheck {
   const it = itemById(id);
   if (!it) return 'unknown';
-  if (owned.has(id)) return 'owned';
+  const t = nextTier(id, owned, tiers);
+  if (t === null) return 'owned';
   if (!rooms.has(it.room)) return 'room';
-  if (coins < it.price) return 'coins';
+  if (coins < tierPrice(it, t)) return 'coins';
   return 'ok';
 }
 
@@ -49,17 +69,22 @@ export function canBuyRoom(r: RoomId, rooms: Set<RoomId>, coins: number, level: 
   return 'ok';
 }
 
-export type Goal = { kind: 'item'; item: CatalogItem; price: number } | { kind: 'room'; room: RoomId; price: number };
+export type Goal = { kind: 'item'; item: CatalogItem; price: number; tier: Tier } | { kind: 'room'; room: RoomId; price: number };
 
 /**
- * The next goal. Furniture first (the cheapest piece left in the rooms you have), so a new piece comes every
- * 1 or 2 sessions; when the open rooms are full, the next room the level allows.
+ * The next goal: the cheapest thing you can buy next. New basic pieces come first (60 to 220 coins, a new piece
+ * every 1 or 2 sessions), then upgrades and the next room the level allows, by price.
  */
-export function nextGoal(owned: Set<string>, rooms: Set<RoomId>, level: number): Goal | undefined {
-  const items = ITEMS.filter((i) => !owned.has(i.id) && rooms.has(i.room)).sort((a, b) => a.price - b.price);
-  if (items[0]) return { kind: 'item', item: items[0], price: items[0].price };
+export function nextGoal(owned: Set<string>, rooms: Set<RoomId>, level: number, tiers = new Map<string, Tier>()): Goal | undefined {
+  const goals: Goal[] = [];
+  for (const it of ITEMS) {
+    const t = nextTier(it.id, owned, tiers);
+    if (t !== null && rooms.has(it.room)) goals.push({ kind: 'item', item: it, price: tierPrice(it, t), tier: t });
+  }
   const r = ROOM_IDS.find((q) => !rooms.has(q) && level >= ROOM_INFO[q].minLevel);
-  return r ? { kind: 'room', room: r, price: ROOM_INFO[r].price } : undefined;
+  if (r) goals.push({ kind: 'room', room: r, price: ROOM_INFO[r].price });
+  const fresh = goals.filter((g) => g.kind === 'item' && g.tier === 0);
+  return (fresh.length ? fresh : goals).sort((a, b) => a.price - b.price)[0];
 }
 
 /** Coins earned per active day over the last 14 days (purchases do not count). */

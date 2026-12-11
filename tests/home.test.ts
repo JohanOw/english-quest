@@ -3,7 +3,7 @@ import { freshDb } from './helpers';
 import { all, kvGet, kvSet, put } from '../src/db/idb';
 import { buildBackup, restoreBackup } from '../src/data/backup';
 import { buyItem, buyRoom, getHome, getProfile, myHome, saveProfile } from '../src/app/store';
-import { ITEMS, ROOM_INFO, canBuy, canBuyRoom, coinsPerDay, homeFromInventory, nextGoal, sessionsTo } from '../src/core/home';
+import { ITEMS, ROOM_INFO, canBuy, canBuyRoom, coinsPerDay, homeFromInventory, itemById, nextGoal, sessionsTo, tierName, tierPrice } from '../src/core/home';
 import { ECONOMY } from '../src/core/progress';
 import { PIECE_IDS, drawHouse, drawItem } from '../src/art/houseRender';
 import type { LedgerLine } from '../src/core/types';
@@ -46,15 +46,47 @@ describe('home economy', () => {
     expect(canBuy('rug', S('bed'), rooms, 89)).toBe('coins');
     expect(canBuy('rug', S('bed'), rooms, 90)).toBe('ok');
     expect(canBuy('fridge', S(), rooms, 999)).toBe('room');
-    expect(canBuy('bed', S('bed'), rooms, 999)).toBe('owned');
+    expect(canBuy('bed', S('bed'), rooms, 999)).toBe('ok'); // the upgrade
+    expect(canBuy('bed', S('bed'), rooms, 999, new Map([['bed', 2]]))).toBe('owned'); // already luxury
     expect(canBuy('nope', S(), rooms, 999)).toBe('unknown');
   });
 
-  it('next goal: the cheapest piece in your rooms, then the next room the level allows', () => {
+  it('next goal: a new piece first, then the cheapest upgrade or room', () => {
     const rooms = S('bedroom') as Set<never>;
-    expect(nextGoal(S('bed', 'bedlamp'), rooms, 1)).toMatchObject({ kind: 'item', price: 90 });
-    expect(nextGoal(S('bed', 'bedlamp', 'rug', 'dresser'), rooms, 1)).toBeUndefined();
-    expect(nextGoal(S('bed', 'bedlamp', 'rug', 'dresser'), rooms, 2)).toEqual({ kind: 'room', room: 'kitchen', price: 200 });
+    expect(nextGoal(S('bed', 'bedlamp'), rooms, 1)).toMatchObject({ kind: 'item', price: 90, tier: 0 });
+    // bedroom full: the camping bed (free at the start) upgrades for 180
+    expect(nextGoal(S('bed', 'bedlamp', 'rug', 'dresser'), rooms, 1)).toMatchObject({ kind: 'item', price: 180, tier: 1 });
+    const lux = new Map([['bed', 2], ['bedlamp', 2], ['rug', 2], ['dresser', 2]] as const);
+    expect(nextGoal(S('bed', 'bedlamp', 'rug', 'dresser'), rooms, 1, lux)).toBeUndefined();
+    expect(nextGoal(S('bed', 'bedlamp', 'rug', 'dresser'), rooms, 2, lux)).toEqual({ kind: 'room', room: 'kitchen', price: 200 });
+  });
+
+  it('three qualities per piece: basic at the catalog price, mid about x3, luxury x8, each with its own name', () => {
+    const rug = itemById('rug')!;
+    expect([0, 1, 2].map((t) => tierPrice(rug, t as 0))).toEqual([90, 270, 720]);
+    expect([0, 1, 2].map((t) => tierPrice(itemById('bed')!, t as 0))).toEqual([0, 180, 480]);
+    for (const it of ITEMS) {
+      const names = [0, 1, 2].map((t) => tierName(it, t as 0));
+      expect(new Set(names).size, it.id).toBe(3);
+      for (const t of [0, 1, 2] as const) expect(drawItem(it.id, 'day', 78, 58, t)).toContain('<svg');
+      expect(drawItem(it.id, 'day', 78, 58, 0), it.id).not.toBe(drawItem(it.id, 'day', 78, 58, 1));
+      expect(drawItem(it.id, 'day', 78, 58, 2), it.id).not.toBe(drawItem(it.id, 'day', 78, 58, 1));
+    }
+  });
+
+  it('the garden and the pool are the last rooms: level 14 and 16', () => {
+    expect(ROOM_INFO.garden).toMatchObject({ minLevel: 14, price: 2600 });
+    expect(ROOM_INFO.pool).toMatchObject({ minLevel: 16, price: 3500 });
+    expect(ITEMS.filter((i) => i.room === 'garden').length).toBeGreaterThan(2);
+    expect(ITEMS.filter((i) => i.room === 'pool').length).toBeGreaterThan(2);
+  });
+
+  it('reads the quality of each piece from the inventory', () => {
+    const h = homeFromInventory([{ id: 'rug', boughtAt: 1 }, { id: 'rug@1', boughtAt: 2 }, { id: 'bed@1', boughtAt: 3 }, { id: 'bed@2', boughtAt: 4 }]);
+    expect(h.tiers.get('rug')).toBe(1);
+    expect(h.tiers.get('bed')).toBe(2);
+    expect(h.tiers.get('bedlamp')).toBe(0);
+    expect(h.newest).toBe('bed');
   });
 
   it('old saves keep their furniture and its room', () => {
@@ -87,11 +119,22 @@ describe('buying', () => {
   it('buys a piece once: coins out, ledger line, inventory, placed in the room', async () => {
     await saveProfile({ ...(await getProfile()), coins: 200 });
     expect(await buyItem('rug')).toBe('ok');
-    expect(await buyItem('rug')).toBe('owned');
+    expect(await buyItem('rug')).toBe('coins'); // the mid rug costs 270
     expect((await getProfile()).coins).toBe(110);
     expect((await all<LedgerLine>('ledger')).map((l) => [l.coins, l.reason])).toEqual([[-90, 'buy rug']]);
     expect((await myHome()).items.has('rug')).toBe(true);
     expect((await getHome()).placed).toEqual([{ slot: 'bedroom.rug', itemId: 'rug' }]);
+  });
+
+  it('upgrades a piece in order; the new quality replaces the old one where it stands', async () => {
+    await saveProfile({ ...(await getProfile()), coins: 1000 });
+    expect(await buyItem('bed')).toBe('ok'); // camping bed -> bed, 180
+    expect((await myHome()).tiers.get('bed')).toBe(1);
+    expect(await buyItem('bed')).toBe('ok'); // -> luxury, 480
+    expect(await buyItem('bed')).toBe('owned');
+    expect((await getProfile()).coins).toBe(340);
+    expect((await all<LedgerLine>('ledger')).map((l) => l.reason).sort()).toEqual(['buy bed@1', 'buy bed@2']);
+    expect((await getHome()).placed).toEqual([]); // still in its usual spot
   });
 
   it('opens a room with level + coins, then its furniture can be bought', async () => {

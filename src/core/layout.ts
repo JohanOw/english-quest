@@ -35,10 +35,10 @@ export function footprint(box: Box, pl: Place): Rect {
 export const overlaps = (a: Rect, b: Rect) => a[0] < b[0] + b[2] && b[0] < a[0] + a[2] && a[1] < b[1] + b[3] && b[1] < a[1] + a[3];
 
 /** Inside the room: back walls at 0, inner walls take 1 unit on each side. The house is 300 x 180. */
-export function inRoom(f: Rect, room: { x: number; y: number }): boolean {
-  const e = 0.01;
+export function inRoom(f: Rect, room: { x: number; y: number; w?: number; d?: number }): boolean {
+  const e = 0.01, w = room.w ?? 100, d = room.d ?? 90;
   const x0 = room.x + (room.x ? 1 : 0), y0 = room.y + (room.y ? 1 : 0);
-  const x1 = room.x + 100 - (room.x + 100 < 300 ? 1 : 0), y1 = room.y + 90 - (room.y + 90 < 180 ? 1 : 0);
+  const x1 = room.x + w - (room.x + w < 300 ? 1 : 0), y1 = room.y + d - (room.y + d < 180 ? 1 : 0);
   return f[0] >= x0 - e && f[1] >= y0 - e && f[0] + f[2] <= x1 + e && f[1] + f[3] <= y1 + e;
 }
 
@@ -47,7 +47,7 @@ export function inRoom(f: Rect, room: { x: number; y: number }): boolean {
  * rectangles; rugs excluded by the caller). With `from`, pieces it already touches there do not block it, so a
  * piece that starts against another one can always slide away.
  */
-export function canPlace(id: string, box: Box, pl: Place, room: { x: number; y: number }, others: Rect[], from?: Place): boolean {
+export function canPlace(id: string, box: Box, pl: Place, room: { x: number; y: number; w?: number; d?: number }, others: Rect[], from?: Place): boolean {
   const f = footprint(box, pl);
   if (!inRoom(f, room)) return false;
   if (RUGS.has(id)) return true;
@@ -56,7 +56,7 @@ export function canPlace(id: string, box: Box, pl: Place, room: { x: number; y: 
 }
 
 /** A free place for a piece coming back from storage: its usual spot if free, else the nearest free grid spot. */
-export function freeSpot(id: string, box: Box, room: { x: number; y: number }, others: Rect[]): Place | null {
+export function freeSpot(id: string, box: Box, room: { x: number; y: number; w?: number; d?: number }, others: Rect[]): Place | null {
   const tries: Place[] = [];
   for (const flip of [false, true])
     for (let dx = -100; dx <= 100; dx += GRID)
