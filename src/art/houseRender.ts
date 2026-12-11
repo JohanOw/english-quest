@@ -2,6 +2,7 @@
 // Ported from house() and item_svg() in design/boards_v5_generator.py (board HomeV5 / Art). Own art, no images.
 import { BRASS, C30, Iso, PLUM, SAGE, TERRA, THEMES, ghost, lampshade, plant, shade, shelfX, windowOn, type Palette, type Theme } from './iso';
 import { PIP } from './pip';
+import { ANCHOR, FIXED, RUGS, footprint, isMoved, placeOf, tfOf, type Box, type Layout } from '../core/layout';
 
 export const HOUSE_W = 300, HOUSE_D = 180, WH = 64, LW = 9;
 export type RoomId = 'living' | 'kitchen' | 'gaming' | 'bedroom' | 'study' | 'garage';
@@ -17,12 +18,17 @@ export interface HouseOpts {
   next?: string; // drawn as a dashed "ghost" in its spot
   pip: PipPose;
   pipOn?: string; // item Pip sits on (by day); default: the bedroom floor
+  places?: Layout; // moved, turned or stored pieces
+  selected?: string; // piece being arranged: drawn with a dashed outline
 }
 export interface HouseDrawing {
   svg: string;
   centers: Record<RoomId, [number, number]>;
   roomAt: (sx: number, sy: number) => RoomId | null;
   pip: [number, number]; // Pip on screen, for the tap
+  floorAt: (sx: number, sy: number) => [number, number];
+  /** Movable piece under a screen point in this room (front one first, rugs last), or null. */
+  pick: (sx: number, sy: number, r: RoomId) => string | null;
 }
 
 type P3 = [number, number, number];
@@ -58,7 +64,7 @@ const lockedFloor = (I: Iso, T: Palette, night: boolean, x0: number, y0: number)
   I.poly([[x0 + 2, y0 + 2, 0.4], [x0 + 98, y0 + 2, 0.4], [x0 + 98, y0 + 88, 0.4], [x0 + 2, y0 + 88, 0.4]], night ? 'rgba(20,18,28,.45)' : 'rgba(255,251,245,.55)', T.mu, 'stroke-dasharray="4 3" stroke-width="1.1"');
 
 interface Ctx { I: Iso; T: Palette; night: boolean; wood: string; k: number; glows: [number, number, number, number, string?][] }
-interface Piece { box: [number, number, number, number, number, number]; draw: (c: Ctx) => void }
+interface Piece { box: Box; draw: (c: Ctx) => void }
 
 /** Every piece of furniture, in drawing order (back to front), with the box used for its ghost and thumbnail. */
 const PIECES: Record<string, Piece> = {
@@ -239,6 +245,7 @@ const PIECES: Record<string, Piece> = {
   striplight: { box: [230, 134, 60, 40, 2, 3], draw: ({ I, glows }) => { I.line([230, 135, WH - 2], [270, 135, WH - 2], '#F7F2E6', 2.4); glows.push([250, 135, 40, 0.7, '#E8F0FF']); } },
 };
 export const PIECE_IDS = Object.keys(PIECES);
+export const pieceBox = (id: string): Box | undefined => PIECES[id]?.box;
 
 /** Where Pip sits on a piece (its newest seat). */
 const SEATS: Record<string, P3> = {
@@ -249,6 +256,10 @@ const PIP_HOME: P3 = [74, 134, 0];
 export const hasSeat = (id: string) => id in SEATS;
 
 const ROOM_OF = (x: number, y: number) => ROOMS.find((r) => x >= r.x && x < r.x + 100 && y >= r.y && y < r.y + 90)!.id;
+/** The room a piece belongs to (where its usual spot is). */
+export const roomOfPiece = (id: string): RoomId => ROOM_OF(PIECES[id].box[0], PIECES[id].box[1]);
+export const roomRect = (r: RoomId) => ROOMS.find((q) => q.id === r)!;
+const WALL_FIRST = ['frames', 'led', 'poster'], CEILING_LAST = ['pendant', 'striplight'];
 
 /** Six rooms on one floor (3 x 2), Sims-style cutaway: back walls up, front walls cut low. Only owned pieces are drawn. */
 export function drawHouse(t: Theme, w: number, h: number, k: number, o: HouseOpts): HouseDrawing {
@@ -257,7 +268,11 @@ export function drawHouse(t: Theme, w: number, h: number, k: number, o: HouseOpt
   const wood = T.wood;
   const open = new Set(o.rooms), owned = new Set(o.owned);
   const c: Ctx = { I, T, night, wood, k, glows: [] };
-  const seat = o.pip === 'sleep' ? null : o.pipOn && owned.has(o.pipOn) && SEATS[o.pipOn] ? o.pipOn : null;
+  const places = o.places ?? {};
+  const placeFor = (id: string) => placeOf(places, ANCHOR[id] ?? id);
+  const seat = o.pip === 'sleep' ? null : o.pipOn && owned.has(o.pipOn) && SEATS[o.pipOn] && !placeFor(o.pipOn).stored ? o.pipOn : null;
+  const bedOut = !owned.has('bed') || placeFor('bed').stored;
+  const hits: { id: string; x0: number; y0: number; x1: number; y1: number }[] = [];
   let pipXY: [number, number] = [0, 0];
   const pipHere = (at: P3, s: number, pose: PipPose) => { pipAt(I, at, s * k, pose); const [x, y] = I.p(...at); pipXY = [x, y - 10 * s * k]; };
   const piece = (id: string) => {
@@ -265,15 +280,33 @@ export function drawHouse(t: Theme, w: number, h: number, k: number, o: HouseOpt
     const [x, y, z, pw, pd, ph] = pc.box;
     if (!open.has(ROOM_OF(x, y))) return;
     if (owned.has(id)) {
+      const anchor = ANCHOR[id] ?? id, pl = placeFor(id);
+      if (pl.stored) return;
+      I.tf = isMoved(pl) ? tfOf(PIECES[anchor].box, pl) : undefined;
+      const g0 = c.glows.length;
       pc.draw(c);
+      if (I.tf) for (const g of c.glows.slice(g0)) [g[0], g[1]] = I.tf(g[0], g[1]);
       if (seat === id) pipHere(SEATS[id], 0.62, o.pip);
       if (id === 'bed' && o.pip === 'sleep') pipHere([36, 152, 15.5], 0.55, 'sleep');
+      if (!FIXED.has(id)) {
+        const pts = [0, 1].flatMap((a) => [0, 1].flatMap((b) => [0, 1].map((cc) => I.p(x + a * pw, y + b * pd, z + cc * ph))));
+        const xs = pts.map((q) => q[0]), ys = pts.map((q) => q[1]);
+        hits.push({ id, x0: Math.min(...xs), y0: Math.min(...ys), x1: Math.max(...xs), y1: Math.max(...ys) });
+      }
+      I.tf = undefined;
+      if (o.selected === id) { const f = footprint(pc.box, pl); ghost(I, T, f[0], f[1], z, f[2], f[3], Math.max(ph, 1)); }
     } else if (o.next === id) ghost(I, T, x, y, z, pw, pd, Math.max(ph, 1));
   };
   const room = (r: RoomId, ids: string[]) => {
     const R = ROOMS.find((q) => q.id === r)!;
     if (!open.has(r)) { lockedFloor(I, T, night, R.x, R.y); return; }
-    ids.forEach(piece);
+    if (!ids.some((id) => isMoved(placeFor(id)))) { ids.forEach(piece); return; }
+    // something was moved: wall pieces, then floor pieces back to front, then ceiling lights
+    const depth = (id: string) => { const f = footprint(PIECES[id].box, placeFor(id)); return f[0] + f[2] / 2 + f[1] + f[3] / 2; };
+    const floorIds = ids.filter((id) => !WALL_FIRST.includes(id) && !CEILING_LAST.includes(id) && !ANCHOR[id]).sort((a, b) => depth(a) - depth(b));
+    ids.filter((id) => WALL_FIRST.includes(id)).forEach(piece);
+    for (const id of floorIds) { piece(id); for (const [d, a] of Object.entries(ANCHOR)) if (a === id && ids.includes(d)) piece(d); }
+    ids.filter((id) => CEILING_LAST.includes(id)).forEach(piece);
   };
   // garden + foundation
   const gr = night ? '#3E5743' : '#A3C48F';
@@ -323,6 +356,7 @@ export function drawHouse(t: Theme, w: number, h: number, k: number, o: HouseOpt
   wallGaps(I, 'x', 88.5, 201.5, 300, [[212, 232]], T.wall, sill); // gaming <-> garage
   room('bedroom', ['bedlamp', 'bed', 'dresser']);
   if (o.pip !== 'sleep' && !seat) pipHere(PIP_HOME, 0.62, o.pip);
+  if (o.pip === 'sleep' && bedOut) pipHere(PIP_HOME, 0.55, 'sleep');
   wallGaps(I, 'x', 88.5, 101.5, 198.5, [[170, 190]], T.wall, sill); // kitchen <-> study
   wallGaps(I, 'y', 98.5, 91.5, 180, [[108, 122]], T.wall2, sill); // bedroom <-> study
   room('study', ['bookshelf', 'sdesk', 'desklamp', 'schair', 'splant']);
@@ -357,7 +391,13 @@ export function drawHouse(t: Theme, w: number, h: number, k: number, o: HouseOpt
     if (x < 0 || y < 0 || x >= W || y >= D) return null;
     return ROOM_OF(x, y);
   };
-  return { svg: `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" aria-hidden="true"><defs>${defs}</defs>${svg}</svg>`, centers, roomAt, pip: pipXY };
+  const pick = (sx: number, sy: number, r: RoomId): string | null => {
+    const inside = hits.filter((q) => roomOfPiece(q.id) === r && sx >= q.x0 && sx <= q.x1 && sy >= q.y0 && sy <= q.y1);
+    const solid = inside.filter((q) => !RUGS.has(q.id));
+    return (solid.length ? solid : inside).at(-1)?.id ?? null;
+  };
+  const floorAt = (sx: number, sy: number) => I.floorAt(sx, sy);
+  return { floorAt, pick, svg: `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" aria-hidden="true"><defs>${defs}</defs>${svg}</svg>`, centers, roomAt, pip: pipXY };
 }
 
 /** Shop thumbnail of one piece: the same drawing as in the house, framed on its box. */

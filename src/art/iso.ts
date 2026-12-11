@@ -28,7 +28,10 @@ export function shade(hex: string, f: number): string {
 export class Iso {
   out: string[] = [];
   constructor(public k: number, public ox: number, public oy: number) {}
+  /** Optional floor transform (a moved or turned piece); floorAt() ignores it. */
+  tf?: (x: number, y: number) => [number, number];
   p(x: number, y: number, z: number): [number, number] {
+    if (this.tf) [x, y] = this.tf(x, y);
     return [this.ox + (x - y) * C30 * this.k, this.oy + (x + y) * S30 * this.k - z * this.k];
   }
   /** Inverse of p() on the floor (z = 0): screen point -> house units. */

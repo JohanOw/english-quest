@@ -1,11 +1,12 @@
 // My Home (board HomeV5): the cutaway house drawn from the save. Start: one bedroom with a bed and a lamp.
 // Rooms open with level + coins, furniture costs coins (60 to 220: a new piece every 1 or 2 sessions).
 import { h, mount, sheet, toast } from '../ui/dom';
-import { buyItem, buyRoom, getProfile, myHome } from '../app/store';
+import { buyItem, buyRoom, getLayout, getProfile, myHome, saveLayout } from '../app/store';
 import { dayKey, levelFromXp } from '../core/progress';
 import { ITEMS, ROOM_INFO, coinsPerDay, nextGoal, sessionsTo, type CatalogItem } from '../core/home';
 import { all } from '../db/idb';
-import { drawHouse, drawItem, hasSeat, type PipPose, type RoomId } from '../art/houseRender';
+import { drawHouse, drawItem, hasSeat, pieceBox, roomOfPiece, roomRect, type PipPose, type RoomId } from '../art/houseRender';
+import { FIXED, GRID, RUGS, canPlace, footprint, freeSpot, placeOf, type Place, type Rect } from '../core/layout';
 import type { LedgerLine } from '../core/types';
 import { icon, tabbar } from './shell';
 import { isDark } from '../ui/theme';
@@ -14,12 +15,14 @@ import { sound } from '../ui/audio';
 const W = 354, H = 272, K = 0.74; // board HomeV5 frame
 let room: RoomId = 'bedroom';
 let cheeredOn = ''; // day Pip last cheered for the finished programme
+let arranging = false; // arrange mode: drag, turn and store the furniture of the room
+let selected: string | undefined;
 
 const nightHour = (d = new Date()) => d.getHours() >= 22 || d.getHours() < 7;
 const MEOWS = ['Meow!', 'Mrrp?', 'Purr...', 'Meow meow!'];
 
 export async function homeScreen(cheer = false): Promise<void> {
-  const [p, mine, ledger] = [await getProfile(), await myHome(), await all<LedgerLine>('ledger')];
+  const [p, mine, ledger, layout] = [await getProfile(), await myHome(), await all<LedgerLine>('ledger'), await getLayout()];
   const { level } = levelFromXp(p.xp);
   const owned = mine.items, rooms = mine.rooms;
   const theme = isDark() ? 'night' : 'day';
@@ -30,26 +33,122 @@ export async function homeScreen(cheer = false): Promise<void> {
   if (!cheer && p.daysDone.includes(today) && cheeredOn !== today) { cheeredOn = today; cheer = true; later(); }
   const pose: PipPose = cheer ? 'cheer' : nightHour() ? 'sleep' : 'sit';
   const pipOn = mine.newest && hasSeat(mine.newest) ? mine.newest : undefined;
-  const house = drawHouse(theme, W, H, K, { rooms: [...rooms], owned: [...owned], next: goal?.kind === 'item' ? goal.item.id : undefined, pip: pose, pipOn });
+  if (selected && (!owned.has(selected) || roomOfPiece(selected) !== room || placeOf(layout, selected).stored)) selected = undefined;
+  const draw = () => drawHouse(theme, W, H, K, { rooms: [...rooms], owned: [...owned], next: !arranging && goal?.kind === 'item' ? goal.item.id : undefined,
+    pip: pose, pipOn, places: layout, selected: arranging ? selected : undefined });
+  let house = draw();
 
-  const wrap = h('div', { class: 'house-wrap', role: 'img', 'aria-label': `Your house, ${rooms.size} of 6 rooms open` });
-  wrap.innerHTML = house.svg;
+  const wrap = h('div', { class: `house-wrap${arranging ? ' arranging' : ''}`, role: 'img', 'aria-label': `Your house, ${rooms.size} of 6 rooms open` });
+  const art = h('div', { class: 'house-art' });
+  art.innerHTML = house.svg;
+  wrap.append(art);
   for (const [r, info] of Object.entries(ROOM_INFO) as [RoomId, typeof ROOM_INFO[RoomId]][]) {
-    if (rooms.has(r)) continue;
+    if (rooms.has(r) || arranging) continue;
     const [x, y] = house.centers[r];
     const can = level >= info.minLevel;
     wrap.append(h('div', { class: 'lockbadge', style: `left:${(x / W) * 100}%;top:${(y / H) * 100}%`, 'aria-hidden': 'true' },
       icon(can ? 'coin' : 'lock', 11), can ? String(info.price) : `Lv ${info.minLevel}`));
   }
-  wrap.addEventListener('click', (e) => {
+  const toHouse = (e: MouseEvent): [number, number] => {
     const b = wrap.getBoundingClientRect();
-    const sx = ((e.clientX - b.left) / b.width) * W, sy = ((e.clientY - b.top) / b.height) * H;
+    return [((e.clientX - b.left) / b.width) * W, ((e.clientY - b.top) / b.height) * H];
+  };
+  wrap.addEventListener('click', (e) => {
+    if (arranging) return;
+    const [sx, sy] = toHouse(e);
     if (Math.hypot(sx - house.pip[0], sy - house.pip[1]) < 16) { sound.meow(); toast(`Pip: ${MEOWS[Math.floor(Math.random() * MEOWS.length)]}`); return; }
     const r = house.roomAt(sx, sy);
     if (!r) return;
     if (!rooms.has(r)) { void openRoom(r); return; }
     if (r !== room) { room = r; void homeScreen(); }
   });
+
+  /* ---------- arrange mode ---------- */
+  const others = (id: string): Rect[] => [...owned].filter((o) => o !== id && pieceBox(o) && !FIXED.has(o) && !RUGS.has(o)
+    && roomOfPiece(o) === roomOfPiece(id) && !placeOf(layout, o).stored).map((o) => footprint(pieceBox(o)!, placeOf(layout, o)));
+  const tryPlace = (id: string, pl: Place, from?: Place) => canPlace(id, pieceBox(id)!, pl, roomRect(roomOfPiece(id)), others(id), from);
+  const save = () => void saveLayout(layout);
+  let frame = 0;
+  const redraw = () => { cancelAnimationFrame(frame); frame = requestAnimationFrame(() => { house = draw(); art.innerHTML = house.svg; }); };
+  const panel = h('div', { style: 'display:flex;flex-direction:column;gap:10px' });
+  const select = (id: string | undefined) => { selected = id; redraw(); renderPanel(); };
+
+  let drag: { id: string; start: [number, number]; from: Place; moved: boolean } | null = null;
+  wrap.addEventListener('pointerdown', (e) => {
+    if (!arranging) return;
+    const [sx, sy] = toHouse(e);
+    const id = house.pick(sx, sy, room);
+    if (!id) {
+      const r = house.roomAt(sx, sy);
+      if (r && rooms.has(r) && r !== room) { room = r; selected = undefined; void homeScreen(); return; }
+      select(undefined);
+      return;
+    }
+    if (id !== selected) select(id);
+    drag = { id, start: house.floorAt(sx, sy), from: placeOf(layout, id), moved: false };
+    wrap.setPointerCapture(e.pointerId);
+  });
+  wrap.addEventListener('pointermove', (e) => {
+    if (!drag) return;
+    const [fx, fy] = house.floorAt(...toHouse(e));
+    const snap = (v: number) => Math.round(v / GRID) * GRID;
+    const cur = placeOf(layout, drag.id);
+    const next: Place = { ...drag.from, dx: drag.from.dx + snap(fx - drag.start[0]), dy: drag.from.dy + snap(fy - drag.start[1]) };
+    if (next.dx === cur.dx && next.dy === cur.dy) return;
+    // slide along one axis when the straight move is blocked (against a wall or another piece)
+    const cands: Place[] = [next, { ...next, dy: cur.dy }, { ...next, dx: cur.dx }];
+    const ok = cands.find((c) => (c.dx !== cur.dx || c.dy !== cur.dy) && tryPlace(drag!.id, c, cur));
+    if (!ok) return;
+    layout[drag.id] = ok;
+    drag.moved = true;
+    redraw();
+  });
+  const endDrag = () => { if (drag?.moved) save(); drag = null; };
+  wrap.addEventListener('pointerup', endDrag);
+  wrap.addEventListener('pointercancel', endDrag);
+
+  const turn = () => {
+    if (!selected) return;
+    const cur = placeOf(layout, selected), next = { ...cur, flip: !cur.flip };
+    if (!tryPlace(selected, next, cur)) { toast('No space to turn it here. Move it first.'); return; }
+    layout[selected] = next; save(); redraw();
+  };
+  const store = () => {
+    if (!selected) return;
+    const name = ITEMS.find((i) => i.id === selected)?.name.toLowerCase();
+    layout[selected] = { ...placeOf(layout, selected), stored: true }; save();
+    toast(`The ${name} is in storage.`);
+    select(undefined);
+  };
+  const putBack = (id: string) => {
+    const spot = freeSpot(id, pieceBox(id)!, roomRect(roomOfPiece(id)), others(id));
+    if (!spot) { toast('No free space for it. Move or store something first.'); return; }
+    layout[id] = spot; save(); select(id);
+  };
+  function renderPanel() {
+    const name = (id: string) => ITEMS.find((i) => i.id === id)?.name ?? id;
+    const storedHere = ITEMS.filter((i) => i.room === room && owned.has(i.id) && placeOf(layout, i.id).stored);
+    const hint = selected
+      ? (FIXED.has(selected) ? '' : `${name(selected)}: drag it, or turn it.`)
+      : 'Tap a piece, then drag it. Tap another room to arrange it.';
+    const thumbCard = (it: CatalogItem) => {
+      const th = h('div', { class: 'thumb' });
+      th.innerHTML = drawItem(it.id, theme);
+      return h('button', { class: 'shop-card paper', style: 'border:none;font:inherit;color:inherit', 'aria-label': `Put back the ${it.name.toLowerCase()}`, onclick: () => putBack(it.id) },
+        th, h('b', { style: 'font-size:12px;white-space:nowrap;text-align:center' }, it.name),
+        h('span', { class: 'small', style: 'color:var(--brass);font-weight:800;text-align:center' }, 'Put back'));
+    };
+    panel.replaceChildren(
+      h('div', { class: 'paper', style: 'padding:12px 14px;display:flex;flex-direction:column;gap:10px' },
+        h('div', { style: 'font-weight:700;font-size:15px' }, `Arrange the ${ROOM_INFO[room].name}`),
+        h('div', { class: 'small muted' }, hint),
+        h('div', { class: 'row', style: 'gap:8px' },
+          h('button', { class: 'btn small ghost', disabled: !selected, onclick: turn }, 'Turn'),
+          h('button', { class: 'btn small ghost', disabled: !selected, onclick: store }, 'Store'),
+          h('button', { class: 'btn small', style: 'margin-left:auto', onclick: () => { arranging = false; selected = undefined; void homeScreen(); } }, 'Done'))),
+      ...(storedHere.length ? [h('span', { class: 'cap' }, 'In storage'), h('div', { class: 'shop' }, storedHere.map(thumbCard))] : []));
+  }
+  if (arranging) renderPanel();
 
   function later() { setTimeout(() => { if (location.hash.startsWith('#/home')) void homeScreen(); }, 2600); }
 
@@ -95,7 +194,7 @@ export async function homeScreen(cheer = false): Promise<void> {
     return h('button', { class: `shop-card paper${isNext ? ' next' : ''}`, style: `${isNext ? '' : 'border:none;'}font:inherit;color:inherit`,
       'aria-label': `${it.name}, ${have ? 'owned' : `${it.price} coins`}`, onclick: () => void buy(it) }, th,
       h('b', { style: 'font-size:12px;white-space:nowrap;text-align:center' }, it.name),
-      have ? h('span', { class: 'small', style: 'color:var(--ok);font-weight:800;text-align:center' }, 'Owned')
+      have ? h('span', { class: 'small', style: 'color:var(--ok);font-weight:800;text-align:center' }, placeOf(layout, it.id).stored ? 'Stored' : 'Owned')
         : h('span', { class: 'coin', style: 'padding:2px 7px 2px 4px;font-size:12px;gap:3px;align-self:center' }, icon('coin', 12), String(it.price)));
   };
   const shopItems = ITEMS.filter((i) => i.room === room);
@@ -119,11 +218,12 @@ export async function homeScreen(cheer = false): Promise<void> {
 
   mount(h('main', { class: 'screen' },
     h('div', { class: 'row between' }, h('h1', {}, 'My Home'), h('span', { class: 'coin' }, icon('coin', 16), p.coins.toLocaleString('en-GB'))),
-    h('div', { class: 'row', style: 'gap:8px;margin-top:-6px' }, h('span', { class: 'cap', style: 'color:var(--terra)' }, 'Your home'), h('span', { class: 'small muted' }, `${rooms.size} of 6 rooms open`)),
+    h('div', { class: 'row', style: 'gap:8px;margin-top:-6px' }, h('span', { class: 'cap', style: 'color:var(--terra)' }, 'Your home'), h('span', { class: 'small muted' }, `${rooms.size} of 6 rooms open`),
+      arranging ? null : h('button', { class: 'btn small ghost', style: 'margin-left:auto;min-height:34px;padding:0 14px;font-size:13px', onclick: () => { arranging = true; selected = undefined; void homeScreen(); } }, 'Arrange')),
     wrap,
-    nextCard,
+    ...(arranging ? [panel] : [nextCard,
     h('div', { class: 'row between' }, h('span', { class: 'cap' }, `Shop · ${ROOM_INFO[room].name}`), h('span', { class: 'small muted', style: 'font-weight:700' }, 'Tap a room to switch')),
     shopItems.length ? h('div', { class: 'shop' }, shopItems.map(card))
-      : h('div', { class: 'paper small muted', style: 'padding:14px;text-align:center' }, `Nothing to buy for the ${ROOM_INFO[room].name} yet.`)),
+      : h('div', { class: 'paper small muted', style: 'padding:14px;text-align:center' }, `Nothing to buy for the ${ROOM_INFO[room].name} yet.`)])),
     tabbar());
 }

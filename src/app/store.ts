@@ -1,4 +1,5 @@
 // App state on top of IndexedDB: profile, settings, packs, answers, rewards, the resumable session.
+import type { Layout } from '../core/layout';
 import { all, get, kvGet, kvSet, put, putMany, del } from '../db/idb';
 import type { Attempt, HomeState, InventoryLine, Item, ItemKind, LedgerLine, Mistake, Pack, PackRecord, PlannedStep, Profile, SessionState, Settings, SrsCard, Word, WritingPrompt } from '../core/types';
 import { applyAnswer, newCard } from '../core/srs';
@@ -121,6 +122,17 @@ export async function practiceReward(): Promise<AnswerResult> {
 /* ---------- my home ---------- */
 
 export const getHome = async (): Promise<HomeState> => (await kvGet<HomeState>('home')) ?? { id: 'home', stage: 1, placed: [] };
+/** Where each moved, turned or stored piece is (pieces not listed stand in their usual spot). */
+export async function getLayout(): Promise<Layout> {
+  const home = await getHome();
+  return Object.fromEntries(home.placed.filter((x) => x.place).map((x) => [x.itemId, x.place!]));
+}
+export async function saveLayout(l: Layout): Promise<void> {
+  const home = await getHome();
+  const ids = new Set([...home.placed.map((x) => x.itemId), ...Object.keys(l)]);
+  const placed = [...ids].map((id) => ({ ...(home.placed.find((x) => x.itemId === id) ?? { slot: `${itemById(id)?.room}.${id}`, itemId: id }), place: l[id] }));
+  await kvSet('home', { ...home, placed: placed.map(({ place, ...rest }) => (place ? { ...rest, place } : rest)) });
+}
 /** Furniture and rooms the player has (start items and the bedroom are free). */
 export const myHome = async () => homeFromInventory(await all<InventoryLine>('inventory'));
 

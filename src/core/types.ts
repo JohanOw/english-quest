@@ -254,7 +254,7 @@ export interface LedgerLine {
 export interface HomeState {
   id: 'home';
   stage: number; // 1 = small rented flat ... 5 = villa
-  placed: { slot: string; itemId: string; variant?: string }[];
+  placed: { slot: string; itemId: string; variant?: string; place?: { dx: number; dy: number; flip: boolean; stored: boolean } }[];
 }
 
 export interface InventoryLine {

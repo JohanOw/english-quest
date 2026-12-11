@@ -260,7 +260,8 @@ details summary { cursor: pointer; }
 /* Home (house) */
 .house-card { padding: 10px; position: relative; }
 .house-wrap { position: relative; width: 100%; }
-.house-wrap > svg { display: block; width: 100%; height: auto; }
+.house-wrap > svg, .house-art > svg { display: block; width: 100%; height: auto; }
+.house-wrap.arranging { touch-action: none; cursor: grab; }
 .lockbadge { position: absolute; transform: translate(-50%, -50%); display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px 3px 6px; border-radius: 999px; background: rgba(27,25,37,.86); color: #F4EDE3; font-size: 11px; font-weight: 800; border: 1px solid rgba(244,237,227,.2); }
 .shop { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .shop-card { flex: 1; min-width: 0; border-radius: 16px; padding: 4px 0 8px; display: flex; flex-direction: column; gap: 2px; align-items: stretch; }
